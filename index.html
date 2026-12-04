@@ -3765,3 +3765,1015 @@
       try {
         const referrerId = extractStartParam();
         if (!referrerId) return;
+        const myId = tgUser?.id ? String(tgUser.id) : '';
+        if (!referrerId || referrerId === myId) return;
+
+        state.invitedBy = referrerId;
+        saveState();
+        recordReferralJoinInFirebase(tgUser);
+
+        if (myId) {
+          const refMapKey = `utya_refs_map_${referrerId}`;
+          const rawMap = localStorage.getItem(refMapKey);
+          const refMap = rawMap ? JSON.parse(rawMap) : {};
+          if (!refMap[myId]) {
+            refMap[myId] = { active: false, joinedAt: Date.now() };
+            localStorage.setItem(refMapKey, JSON.stringify(refMap));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function activateIncomingReferralOnFirstClaim(tgUser) {
+      try {
+        if (!state.invitedBy) return;
+        const referrerId = String(state.invitedBy);
+        const myId = tgUser?.id ? String(tgUser.id) : '';
+        if (myId) {
+          const refMapKey = `utya_refs_map_${referrerId}`;
+          const rawMap = localStorage.getItem(refMapKey);
+          const refMap = rawMap ? JSON.parse(rawMap) : {};
+          if (!refMap[myId]) {
+            refMap[myId] = { active: true, joinedAt: Date.now() };
+          } else if (!refMap[myId].active) {
+            refMap[myId].active = true;
+          }
+          localStorage.setItem(refMapKey, JSON.stringify(refMap));
+        }
+        state.referralActivated = true;
+        activateReferralInFirebase(tgUser);
+      } catch (e) {}
+    }
+
+    function getReferralCountsForCurrentUser(tgUser) {
+      let active = Math.max(
+        Number(firebaseReferralSummary.active || 0),
+        Number(state.activeReferrals || 0)
+      );
+      let inactive = Math.max(
+        Number(firebaseReferralSummary.inactive || 0),
+        Number(state.inactiveReferrals || 0)
+      );
+      let earned = Math.max(
+        Number(firebaseReferralSummary.earned || 0),
+        Number(state.refEarned || 0)
+      );
+
+      try {
+        if (tgUser?.id) {
+          const refMapKey = `utya_refs_map_${tgUser.id}`;
+          const rawMap = localStorage.getItem(refMapKey);
+          if (rawMap) {
+            const refMap = JSON.parse(rawMap);
+            const entries = Object.values(refMap);
+            const mapActive = entries.filter(r => r && r.active).length;
+            const mapInactive = entries.filter(r => r && !r.active).length;
+            active = Math.max(active, mapActive);
+            inactive = Math.max(inactive, mapInactive);
+          }
+        }
+      } catch (e) {}
+
+      earned = Math.max(earned, active * REFERRAL_REWARD_UTYA);
+      return { active, inactive, earned };
+    }
+
+    function renderInvitedReferralsList() {
+      const tr = t();
+      const container = document.getElementById('invitedReferralsList');
+      const titleEl = document.getElementById('invitedListTitle');
+      if (titleEl) {
+        titleEl.innerText = tr.invitedListTitle;
+      }
+      if (!container) return;
+
+      if (!Array.isArray(firebaseReferralList) || firebaseReferralList.length === 0) {
+        container.innerHTML = `<div class="empty-history">${escapeHtml(tr.emptyReferrals)}</div>`;
+        return;
+      }
+
+      container.innerHTML = firebaseReferralList.map(item => {
+        const cleanUsername = String(item.username || '').trim().replace(/^@+/, '');
+        const handleText = cleanUsername ? `@${cleanUsername}` : tr.refNoUsername;
+        const displayName = item.name ? item.name : `${tr.refIdPrefix} ${item.guestId}`;
+        const subText = cleanUsername
+          ? `${displayName} • ${tr.refIdPrefix} ${item.guestId}`
+          : `${displayName} • ${tr.refIdPrefix} ${item.guestId}`;
+        const isActive = Boolean(item.active);
+        const statusClass = isActive ? 'active' : 'inactive';
+        const statusLabel = isActive ? tr.refStatusActive : tr.refStatusInactive;
+
+        return `
+          <div class="ref-item-row">
+            <div class="ref-item-main">
+              <div class="ref-item-handle">${escapeHtml(handleText)}</div>
+              <div class="ref-item-sub">${escapeHtml(subText)}</div>
+            </div>
+            <span class="ref-status-badge ${statusClass}">${escapeHtml(statusLabel)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncWalletLabels() {
+      const tr = t();
+      if (state.walletAddress) {
+        const friendlyFull = toUserFriendlyTonAddress(state.walletAddress, false);
+        const shortAddr = formatFriendlyShort(state.walletAddress);
+        document.getElementById('walletShort').innerText = shortAddr;
+        document.getElementById('walletAddressFull').innerText = friendlyFull;
+        document.getElementById('walletActionBtn').innerText = tr.disconnectWallet;
+      } else {
+        document.getElementById('walletShort').innerText = tr.connectWallet;
+        document.getElementById('walletAddressFull').innerText = tr.walletNotConnected;
+        document.getElementById('walletActionBtn').innerText = tr.connectAction;
+      }
+      renderWalletConnectTaskUI();
+    }
+
+    function applyStaticTranslations() {
+      const tr = t();
+      document.documentElement.lang = tr.htmlLang;
+      document.getElementById('langToggleBtn').innerText = tr.toggleBtn;
+      document.getElementById('brandStripMeta').innerText = tr.brandStripMeta;
+      document.getElementById('topBoostBadge').innerText = tr.topBoostBadge;
+
+      document.getElementById('minedLabelText').innerText = tr.minedLabel;
+      document.getElementById('claimBtnPrefix').innerText = tr.claimPrefix;
+
+      document.getElementById('mcapLabelText').innerText = tr.mcapLabel;
+      document.getElementById('fdvLabelText').innerText = tr.fdvLabel;
+      document.getElementById('liqLabelText').innerText = tr.liqLabel;
+      document.getElementById('volLabelText').innerText = tr.volLabel;
+      document.getElementById('dexBtnLabel').innerText = tr.dexBtnLabel;
+      document.getElementById('copyContractBtn').innerText = tr.copyBtn;
+
+      document.getElementById('boostSectionTitle').innerText = tr.boostSectionTitle;
+      document.getElementById('boostNoticeCard').innerHTML = tr.boostNoticeHtml;
+
+      document.querySelectorAll('.hash-power-label').forEach(el => { el.innerText = tr.hashPowerLabel; });
+      document.querySelectorAll('.per-claim-label').forEach(el => { el.innerText = tr.perClaimLabel; });
+      document.querySelectorAll('.daily-label').forEach(el => { el.innerText = tr.dailyLabel; });
+      document.querySelectorAll('.days7-label').forEach(el => { el.innerText = tr.days7Label; });
+
+      document.getElementById('boostPurchasesTitle').innerText = tr.boostPurchasesTitle;
+      document.getElementById('buyBoost1Title').innerText = tr.buyBoost1Title;
+      document.getElementById('buyBoost2Title').innerText = tr.buyBoost2Title;
+      document.getElementById('buyBoost3Title').innerText = tr.buyBoost3Title;
+      document.getElementById('buyBoost4Title').innerText = tr.buyBoost4Title;
+      document.getElementById('buyBoost5Title').innerText = tr.buyBoost5Title;
+
+      document.getElementById('inviteHeroTitle').innerHTML = tr.inviteHeroTitleHtml;
+      document.getElementById('inviteHeroSub').innerHTML = tr.inviteHeroSubHtml;
+      document.getElementById('inviteConditionBox').innerHTML = tr.inviteConditionHtml;
+      document.getElementById('copyLinkBtn').innerText = tr.copyLinkBtn;
+      document.getElementById('shareLinkBtn').innerText = tr.shareLinkBtn;
+      document.getElementById('refEarnedLabel').innerText = tr.refEarnedLabel;
+      document.getElementById('activeRefsLabel').innerText = tr.activeRefsLabel;
+      document.getElementById('inactiveRefsLabel').innerText = tr.inactiveRefsLabel;
+      document.getElementById('milestonesTitle').innerText = tr.milestonesTitle;
+      document.getElementById('invitedListTitle').innerText = tr.invitedListTitle;
+
+      document.querySelectorAll('.support-btn-label').forEach(el => { el.innerText = tr.supportBtnLabel; });
+      renderTotalUsersUI();
+
+      document.getElementById('totalWithdrawnLabel').innerText = tr.totalWithdrawnLabel;
+      document.getElementById('availableWithdrawLabel').innerText = tr.availableWithdrawLabel;
+      document.getElementById('withdrawSectionTitle').innerText = tr.withdrawSectionTitle;
+      document.getElementById('maxWithdrawBtn').innerText = tr.maxBtn;
+      const withdrawInputEl = document.getElementById('withdrawInput');
+      if (withdrawInputEl) withdrawInputEl.min = String(MIN_WITHDRAW_UTYA);
+      document.getElementById('minWithdrawHint').innerText = tr.minWithdrawHint;
+      document.getElementById('withdrawSubmitBtn').innerText = tr.withdrawSubmitBtn;
+      document.getElementById('withdrawHistoryTitle').innerText = tr.withdrawHistoryTitle;
+
+      document.getElementById('navHomeLabel').innerText = tr.navHome;
+      document.getElementById('navEarnLabel').innerText = tr.navEarn;
+      document.getElementById('navBonusLabel').innerText = tr.navBonus;
+      document.getElementById('navInviteLabel').innerText = tr.navInvite;
+      document.getElementById('navWalletLabel').innerText = tr.navWallet;
+
+      document.getElementById('payAmountLabel').innerText = tr.payAmountLabel;
+      document.getElementById('payMultLabel').innerText = tr.payMultLabel;
+      document.getElementById('confirmTonPayBtn').innerText = tr.confirmTonPayBtn;
+      document.getElementById('payCancelBtn').innerText = tr.payCancelBtn;
+
+      document.getElementById('withdrawPayTitle').innerText = tr.withdrawPayTitle;
+      document.getElementById('withdrawPayAmountLabel').innerText = tr.withdrawPayAmountLabel;
+      document.getElementById('withdrawPaySumLabel').innerText = tr.withdrawPaySumLabel;
+      document.getElementById('confirmWithdrawTonPayBtn').innerText = tr.confirmWithdrawTonPayBtn(WITHDRAW_FEE_TON);
+      document.getElementById('withdrawPayCancelBtn').innerText = tr.payCancelBtn;
+
+      syncWalletLabels();
+
+      if (pendingBoostOrder) {
+        document.getElementById('payModalTitle').innerText = `${tr.payModalTitlePrefix} ${pendingBoostOrder.name}`;
+        document.getElementById('payModalSub').innerText = tr.payModalSub(pendingBoostOrder.tonPrice, pendingBoostOrder.mult);
+      }
+
+      if (pendingWithdrawOrder) {
+        document.getElementById('withdrawPaySub').innerText = tr.withdrawPaySub(pendingWithdrawOrder.feeTon);
+        document.getElementById('withdrawPayAmount').innerText = `${pendingWithdrawOrder.feeTon} TON`;
+        document.getElementById('withdrawPaySum').innerText = `${Number(pendingWithdrawOrder.amount).toLocaleString('ru-RU')} UTYA`;
+      } else {
+        document.getElementById('withdrawPaySub').innerText = tr.withdrawPaySub(WITHDRAW_FEE_TON);
+        document.getElementById('withdrawPayAmount').innerText = `${WITHDRAW_FEE_TON} TON`;
+        document.getElementById('withdrawPaySum').innerText = `${MIN_WITHDRAW_UTYA.toLocaleString('ru-RU')} UTYA`;
+      }
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ru' ? 'en' : 'ru';
+      try {
+        localStorage.setItem(LANG_KEY, currentLang);
+      } catch (e) {}
+      applyStaticTranslations();
+      updateUI();
+      showToast(t().toastLangSwitched);
+    }
+
+    function applyUserProfile(tgUser) {
+      if (!tgUser) return;
+      const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || 'Crypto';
+      document.getElementById('tgName').innerText = fullName;
+      document.getElementById('walletUserName').innerText = fullName;
+      const handle = tgUser.username ? `@${tgUser.username}` : `ID: ${tgUser.id}`;
+      document.getElementById('tgHandle').innerText = handle;
+      document.getElementById('walletUserHandle').innerText = handle;
+
+      const avatarPairs = [
+        { imgId: 'headerAvatarPhoto', fallbackId: 'headerAvatarFallback' },
+        { imgId: 'walletAvatarPhoto', fallbackId: 'walletAvatarFallback' }
+      ];
+
+      if (tgUser.photo_url) {
+        avatarPairs.forEach(({ imgId, fallbackId }) => {
+          const imgEl = document.getElementById(imgId);
+          const fbEl = document.getElementById(fallbackId);
+          if (!imgEl || !fbEl) return;
+          imgEl.onload = () => {
+            imgEl.classList.add('visible');
+            fbEl.classList.add('hidden');
+          };
+          imgEl.onerror = () => {
+            imgEl.classList.remove('visible');
+            fbEl.classList.remove('hidden');
+          };
+          imgEl.src = tgUser.photo_url;
+        });
+      }
+    }
+
+    function formatCompactUsd(num) {
+      if (num === null || num === undefined || Number.isNaN(Number(num))) return '$0';
+      const val = Number(num);
+      if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
+      if (val >= 1e6) return `$${(val / 1e6).toFixed(2)}M`;
+      if (val >= 1e3) return `$${(val / 1e3).toFixed(1)}K`;
+      if (val > 0 && val < 0.01) return `$${val.toFixed(6)}`;
+      return `$${val.toFixed(2)}`;
+    }
+
+    function formatTokenPrice(price) {
+      const p = Number(price || 0);
+      if (!p) return '$0.0000';
+      if (p < 0.0001) return `$${p.toFixed(7)}`;
+      if (p < 0.01) return `$${p.toFixed(6)}`;
+      if (p < 1) return `$${p.toFixed(4)}`;
+      return `$${p.toFixed(2)}`;
+    }
+
+    function formatUsdAmount(utyaAmount) {
+      const p = Number(tokenMarket.priceUsd || 0);
+      if (!p) return '0.00';
+      const total = Number(utyaAmount || 0) * p;
+      return total < 0.01 && total > 0 ? total.toFixed(4) : total.toFixed(2);
+    }
+
+    function renderTokenMarket() {
+      document.getElementById('tokenContractShort').innerText =
+        `${TOKEN_CONTRACT_ADDRESS.slice(0, 8)}...${TOKEN_CONTRACT_ADDRESS.slice(-6)}`;
+      document.getElementById('tokenTitle').innerText = 'Utya';
+      document.getElementById('tokenSymbol').innerText = '$UTYA';
+      document.getElementById('tokenPriceText').innerText = formatTokenPrice(tokenMarket.priceUsd);
+
+      const changeEl = document.getElementById('tokenChangeText');
+      if (typeof tokenMarket.change24h === 'number' && !Number.isNaN(tokenMarket.change24h)) {
+        const sign = tokenMarket.change24h >= 0 ? '+' : '';
+        changeEl.innerText = `${sign}${tokenMarket.change24h.toFixed(2)}%`;
+        changeEl.classList.toggle('positive', tokenMarket.change24h >= 0);
+      } else {
+        changeEl.innerText = '0.00%';
+        changeEl.classList.add('positive');
+      }
+
+      document.getElementById('tokenMcapText').innerText = formatCompactUsd(tokenMarket.marketCapUsd);
+      document.getElementById('tokenFdvText').innerText = formatCompactUsd(tokenMarket.fdvUsd);
+      document.getElementById('tokenLiquidityText').innerText = formatCompactUsd(tokenMarket.liquidityUsd);
+      document.getElementById('tokenVolText').innerText = formatCompactUsd(tokenMarket.volume24hUsd);
+    }
+
+    function getDexScreenerUrl() {
+      if (tokenMarket.pairUrl && /^https:\/\/dexscreener\.com\//i.test(tokenMarket.pairUrl)) {
+        return tokenMarket.pairUrl;
+      }
+      return `https://dexscreener.com/ton/${encodeURIComponent(TOKEN_CONTRACT_ADDRESS)}`;
+    }
+
+    function openDexScreener() {
+      const url = getDexScreenerUrl();
+      if (tg && typeof tg.openLink === 'function') {
+        tg.openLink(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    async function fetchLiveTokenPrice(showFeedback = false) {
+      const tr = t();
+      try {
+        const res = await fetch(
+          `https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(TOKEN_CONTRACT_ADDRESS)}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const pairs = Array.isArray(data.pairs) ? data.pairs : [];
+        if (!pairs.length) {
+          renderTokenMarket();
+          updateUI();
+          if (showFeedback) showToast(tr.toastMarketNoPool);
+          return;
+        }
+
+        pairs.sort((a, b) => Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0));
+        const topPair = pairs[0];
+
+        tokenMarket = {
+          priceUsd: Number(topPair.priceUsd || 0),
+          change24h: topPair.priceChange?.h24 !== undefined ? Number(topPair.priceChange.h24) : null,
+          marketCapUsd: topPair.marketCap !== undefined ? Number(topPair.marketCap) : null,
+          fdvUsd: topPair.fdv !== undefined ? Number(topPair.fdv) : null,
+          liquidityUsd: topPair.liquidity?.usd !== undefined ? Number(topPair.liquidity?.usd) : null,
+          volume24hUsd: topPair.volume?.h24 !== undefined ? Number(topPair.volume?.h24) : null,
+          pairUrl: topPair.url || null,
+          symbol: '$UTYA',
+          name: 'Utya'
+        };
+
+        renderTokenMarket();
+        updateUI();
+        if (showFeedback) showToast(tr.toastMarketUpdated);
+      } catch (err) {
+        renderTokenMarket();
+        updateUI();
+        if (showFeedback) showToast(tr.toastMarketError);
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('utya_ton_mine_state_v7')
+          || localStorage.getItem('utya_ton_mine_state_v6')
+          || localStorage.getItem('utya_ton_mine_state_v5')
+          || localStorage.getItem('utya_ton_mine_state_v4');
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        const paidPlans = parsed.paidPlans || {};
+        const derivedPurchases = Math.max(Number(parsed.boostPurchasesCount || 0), Object.keys(paidPlans).length);
+        const parsedLastCheckinAt = Number(parsed.lastCheckinAt || 0) || null;
+        const isCooldownExpired = Boolean(parsed.dailyCheckedIn)
+          && (!parsedLastCheckinAt || (Date.now() - parsedLastCheckinAt >= CHECKIN_COOLDOWN_MS));
+
+        state = {
+          ...state,
+          ...parsed,
+          walletRewardClaimed: Boolean(parsed.walletRewardClaimed),
+          streak: Math.max(0, Math.min(CHECKIN_MAX_DAYS, Number(parsed.streak || 0))),
+          lastCheckinAt: parsedLastCheckinAt,
+          checkinCollapsed: Boolean(parsed.checkinCollapsed),
+          watchCollapsed: Boolean(parsed.watchCollapsed),
+          claimStreak: Number(parsed.claimStreak || 0),
+          claimStreakReady: Boolean(parsed.claimStreakReady),
+          claimedBonusFromRefs: parsed.claimedBonusFromRefs || {},
+          adWatchedCount: 0,
+          withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
+          paidPlans,
+          boostPurchasesCount: derivedPurchases,
+          claimedPurchaseMilestoneRewards: parsed.claimedPurchaseMilestoneRewards || {},
+          dailyCheckedIn: isCooldownExpired ? false : Boolean(parsed.dailyCheckedIn),
+          bonusGrid: Array.isArray(parsed.bonusGrid) && parsed.bonusGrid.length === BONUS_CELLS_COUNT
+            ? parsed.bonusGrid
+            : null,
+          bonusDayKey: parsed.bonusDayKey || null,
+          bonusAttemptAvailable: parsed.bonusAttemptAvailable !== undefined
+            ? Boolean(parsed.bonusAttemptAvailable)
+            : true,
+          bonusLastAttemptUsedAt: Number(parsed.bonusLastAttemptUsedAt || 0) || null,
+          bonusAttemptReadySince: Number(parsed.bonusAttemptReadySince || 0) || Date.now(),
+          bonusTempBoostUntil: Number(parsed.bonusTempBoostUntil || 0) || null,
+          bonusTempBoostLabel: parsed.bonusTempBoostLabel || null
+        };
+      } catch (e) {
+        console.log('Failed to parse saved state');
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          balance: state.balance,
+          multiplier: state.multiplier,
+          planName: state.planName,
+          readyToClaim: state.readyToClaim,
+          cycleEndTime: state.cycleEndTime,
+          walletRewardClaimed: state.walletRewardClaimed,
+          streak: state.streak,
+          lastCheckinAt: state.lastCheckinAt,
+          checkinCollapsed: state.checkinCollapsed,
+          watchCollapsed: state.watchCollapsed,
+          claimStreak: state.claimStreak,
+          claimStreakReady: state.claimStreakReady,
+          withdrawn: state.withdrawn,
+          refEarned: state.refEarned,
+          activeReferrals: state.activeReferrals,
+          inactiveReferrals: state.inactiveReferrals,
+          invitedBy: state.invitedBy,
+          referralActivated: state.referralActivated,
+          claimedBonusFromRefs: state.claimedBonusFromRefs,
+          adWatchedCount: state.adWatchedCount,
+          adEarnedUtya: state.adEarnedUtya,
+          withdrawals: state.withdrawals,
+          paidPlans: state.paidPlans,
+          boostPurchasesCount: state.boostPurchasesCount,
+          claimedPurchaseMilestoneRewards: state.claimedPurchaseMilestoneRewards,
+          dailyCheckedIn: state.dailyCheckedIn,
+          bonusGrid: state.bonusGrid,
+          bonusDayKey: state.bonusDayKey,
+          bonusAttemptAvailable: state.bonusAttemptAvailable,
+          bonusLastAttemptUsedAt: state.bonusLastAttemptUsedAt,
+          bonusAttemptReadySince: state.bonusAttemptReadySince,
+          bonusTempBoostUntil: state.bonusTempBoostUntil,
+          bonusTempBoostLabel: state.bonusTempBoostLabel
+        }));
+      } catch (e) {
+        console.log('Failed to save state');
+      }
+    }
+
+    loadSavedState();
+    syncBonusState(Date.now(), null);
+
+    const user = tg.initDataUnsafe?.user;
+    applyUserProfile(user);
+    firebaseReferralList = loadCachedReferralList(sanitizeFirebaseKey(user?.id));
+    recordIncomingReferralIfPresent(user);
+    syncReferralsFromFirebase(user);
+    registerAndSyncTotalUsers(user);
+
+    let tonConnectUI = null;
+    try {
+      tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+        manifestUrl: 'https://malabrat327-cmd.github.io/utya-ton-mine/tonconnect-manifest.json'
+      });
+      tonConnectUI.onStatusChange(wallet => {
+        state.walletAddress = wallet ? wallet.account.address : null;
+        syncWalletLabels();
+      });
+    } catch (e) {
+      console.log('TON Connect init skipped in preview');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function renderWithdrawHistory() {
+      const tr = t();
+      const list = document.getElementById('withdrawHistoryList');
+      if (!list) return;
+      if (!state.withdrawals || state.withdrawals.length === 0) {
+        list.innerHTML = `<div class="empty-history">${tr.emptyHistory}</div>`;
+        return;
+      }
+      list.innerHTML = state.withdrawals.map(item => `
+        <div class="task-row" style="margin-bottom: 8px;">
+          <div>
+            <div style="font-weight: 800; font-size: 15px;">${Number(item.amount).toLocaleString('ru-RU')} UTYA</div>
+            <div style="font-size: 11px; color: var(--ink-secondary);">${item.date}</div>
+          </div>
+          <span style="background: var(--surface-3); border: 1px solid var(--border-subtle); color: var(--ink-primary); padding: 4px 10px; border-radius: 10px; font-size: 11px; font-weight: 700;">${tr.statusPending}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderReferralsUI() {
+      const tr = t();
+      const { active: activeCount, inactive: inactiveCount, earned } = getReferralCountsForCurrentUser(user);
+
+      document.getElementById('refEarnedAmount').innerText = earned.toLocaleString('ru-RU');
+      document.getElementById('activeRefsCount').innerText = activeCount.toLocaleString('ru-RU');
+      document.getElementById('inactiveRefsCount').innerText = inactiveCount.toLocaleString('ru-RU');
+
+      const milestones = [
+        { target: 50, labelId: 'milestone50Label', barId: 'milestone50Bar' },
+        { target: 100, labelId: 'milestone100Label', barId: 'milestone100Bar' },
+        { target: 500, labelId: 'milestone500Label', barId: 'milestone500Bar' },
+        { target: 1000, labelId: 'milestone1000Label', barId: 'milestone1000Bar' }
+      ];
+
+      milestones.forEach(({ target, labelId, barId }) => {
+        const capped = Math.min(target, activeCount);
+        const pct = Math.min(100, (activeCount / target) * 100);
+        document.getElementById(labelId).innerText = `${target} ${tr.referralsWord} (${capped}/${target})`;
+        document.getElementById(barId).style.width = `${pct}%`;
+      });
+
+      renderInvitedReferralsList();
+    }
+
+    function applyBoostPurchaseTaskStates() {
+      const tr = t();
+      const purchasesCount = Math.max(Number(state.boostPurchasesCount || 0), Object.keys(state.paidPlans || {}).length);
+      const tasks = [
+        { step: 1, key: 'step1', btnId: 'boostPurchase1Btn', bonus: 200 },
+        { step: 2, key: 'step2', btnId: 'boostPurchase2Btn', bonus: 500 },
+        { step: 3, key: 'step3', btnId: 'boostPurchase3Btn', bonus: 1000 },
+        { step: 4, key: 'step4', btnId: 'boostPurchase4Btn', bonus: 1500 },
+        { step: 5, key: 'step5', btnId: 'boostPurchase5Btn', bonus: 3000 }
+      ];
+
+      tasks.forEach(({ step, key, btnId, bonus }) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+
+        if (state.claimedPurchaseMilestoneRewards[key]) {
+          btn.disabled = true;
+          btn.classList.remove('locked');
+          btn.classList.add('done');
+          btn.innerText = tr.doneBtn;
+          btn.onclick = null;
+        } else if (purchasesCount >= step) {
+          btn.disabled = false;
+          btn.classList.remove('locked', 'done');
+          btn.innerText = `${tr.claimBonusPrefix} +${bonus}`;
+          btn.onclick = () => {
+            if (state.claimedPurchaseMilestoneRewards[key]) return;
+            state.balance += bonus;
+            state.claimedPurchaseMilestoneRewards[key] = true;
+            saveState();
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            showToast(tr.toastBonus(bonus));
+            updateUI();
+          };
+        } else {
+          btn.disabled = true;
+          btn.classList.remove('done');
+          btn.classList.add('locked');
+          btn.innerText = tr.lockedBtn;
+          btn.onclick = null;
+        }
+      });
+    }
+
+    function applyRewardButtonStates() {
+      const mult = getEffectiveMiningMultiplier();
+      document.querySelectorAll('.plan-card').forEach(card => card.classList.remove('active-plan'));
+      if (mult === 3) document.getElementById('plan-card-SPARK')?.classList.add('active-plan');
+      if (mult === 8) document.getElementById('plan-card-BLAZE')?.classList.add('active-plan');
+      if (mult === 13) document.getElementById('plan-card-SURGE')?.classList.add('active-plan');
+      if (mult === 20) document.getElementById('plan-card-INFERNO')?.classList.add('active-plan');
+      if (mult === 50) document.getElementById('plan-card-SUPERNOVA')?.classList.add('active-plan');
+    }
+
+    function updateUI() {
+      const tr = t();
+      const now = Date.now();
+      syncBonusState(now, null);
+      const effectiveMult = getEffectiveMiningMultiplier(now);
+      const effectivePlan = getEffectivePlanLabel(now);
+      const claimReward = BASE_REWARD * effectiveMult;
+      const hourlyRate = Number((claimReward / 3).toFixed(1));
+
+      syncDailyCheckinCooldown();
+      syncAdsHiddenState();
+
+      document.getElementById('headerBalance').innerText = state.balance.toLocaleString('ru-RU');
+      document.getElementById('headerUsd').innerText = formatUsdAmount(state.balance);
+      document.getElementById('walletAvailable').innerText = state.balance.toLocaleString('ru-RU');
+      document.getElementById('totalWithdrawn').innerText = `${state.withdrawn.toLocaleString('ru-RU')} UTYA`;
+
+      document.getElementById('currentPlanBadge').innerText = effectivePlan;
+      document.getElementById('multiplierText').innerText = `${effectiveMult}x`;
+      document.getElementById('hourlyRateText').innerText = `+${hourlyRate}${tr.hourlySuffix}`;
+      document.getElementById('claimBtnAmount').innerText = claimReward;
+
+      const oilFill = document.getElementById('oilCycleFill');
+      const barrelFillRect = document.getElementById('barrelFillRect');
+      const timerState = syncMiningTimer();
+
+      const fillPct = timerState.ready ? 1 : timerState.progress;
+      const barrelBodyHeight = 64;
+      const filledHeight = Math.round(barrelBodyHeight * fillPct);
+      if (barrelFillRect) {
+        barrelFillRect.setAttribute('y', String(28 + (barrelBodyHeight - filledHeight)));
+        barrelFillRect.setAttribute('height', String(filledHeight));
+      }
+
+      if (timerState.ready) {
+        document.getElementById('minedAmount').innerText = claimReward;
+        document.getElementById('minedUsd').innerText = formatUsdAmount(claimReward);
+        document.getElementById('timerText').innerText = tr.readyText;
+        document.getElementById('claimBtn').disabled = false;
+        if (oilFill) oilFill.style.width = '100%';
+      } else {
+        const currentMined = Number((claimReward * timerState.progress).toFixed(2));
+        document.getElementById('minedAmount').innerText = currentMined;
+        document.getElementById('minedUsd').innerText = formatUsdAmount(currentMined);
+        document.getElementById('timerText').innerText = formatTime(timerState.secondsLeft);
+        document.getElementById('claimBtn').disabled = true;
+        if (oilFill) oilFill.style.width = `${Math.round(timerState.progress * 100)}%`;
+      }
+
+      renderBonusGridUI();
+      renderCheckinUI();
+      renderClaimStreakUI();
+      renderWalletConnectTaskUI();
+      renderReferralsUI();
+      renderWithdrawHistory();
+      applyBoostPurchaseTaskStates();
+      applyRewardButtonStates();
+      renderTotalUsersUI();
+    }
+
+    function formatTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function claimTokens() {
+      const timerState = syncMiningTimer();
+      if (!timerState.ready) return;
+      const tr = t();
+      const effectiveMult = getEffectiveMiningMultiplier(Date.now());
+      const reward = BASE_REWARD * effectiveMult;
+
+      flyDuckFlockToBalance();
+
+      state.balance += reward;
+      state.readyToClaim = false;
+      state.cycleEndTime = Date.now() + (CYCLE_SECONDS * 1000);
+
+      if (!state.claimStreakReady) {
+        const nextStreak = Number(state.claimStreak || 0) + 1;
+        if (nextStreak >= CLAIM_STREAK_TARGET) {
+          state.claimStreak = CLAIM_STREAK_TARGET;
+          state.claimStreakReady = true;
+        } else {
+          state.claimStreak = nextStreak;
+        }
+      }
+
+      activateIncomingReferralOnFirstClaim(user);
+
+      saveState();
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      showToast(tr.toastClaimed(reward));
+      updateUI();
+    }
+
+    function openPaymentPage(name, mult, tonPrice, bonus) {
+      const tr = t();
+      pendingBoostOrder = { name, mult, tonPrice, bonus };
+
+      document.getElementById('payModalTitle').innerText = `${tr.payModalTitlePrefix} ${name}`;
+      document.getElementById('payModalSub').innerText = tr.payModalSub(tonPrice, mult);
+      document.getElementById('payModalAmount').innerText = `${tonPrice} TON`;
+      document.getElementById('payModalMult').innerText = `${mult}x`;
+
+      const statusEl = document.getElementById('payModalStatus');
+      statusEl.style.color = 'var(--ink-secondary)';
+      statusEl.innerText = tr.payWaitingStatus;
+
+      document.getElementById('boostPayModal').classList.add('open');
+    }
+
+    function closePaymentPage() {
+      document.getElementById('boostPayModal').classList.remove('open');
+      pendingBoostOrder = null;
+    }
+
+    async function executeTonBoostPayment() {
+      if (!pendingBoostOrder) return;
+      const tr = t();
+      const order = { ...pendingBoostOrder };
+      const statusEl = document.getElementById('payModalStatus');
+      const payBtn = document.getElementById('confirmTonPayBtn');
+
+      if (!tonConnectUI) {
+        statusEl.style.color = 'var(--ink-primary)';
+        statusEl.innerText = tr.payUnavailableStatus;
+        return;
+      }
+
+      try {
+        payBtn.disabled = true;
+        statusEl.style.color = 'var(--ink-primary)';
+        statusEl.innerText = tr.payConnectingStatus;
+
+        if (!tonConnectUI.account) {
+          await tonConnectUI.openModal();
+        }
+
+        if (!tonConnectUI.account) {
+          statusEl.style.color = 'var(--ink-secondary)';
+          statusEl.innerText = tr.payNoWalletStatus;
+          return;
+        }
+
+        statusEl.innerText = tr.payConfirmStatus(order.tonPrice);
+
+        await tonConnectUI.sendTransaction({
+          validUntil: Math.floor(Date.now() / 1000) + 300,
+          messages: [
+            {
+              address: RECEIVER_TON_ADDRESS,
+              amount: String(Math.round(order.tonPrice * 1e9))
+            }
+          ]
+        });
+
+        const isNewPlan = !state.paidPlans[order.name];
+        state.multiplier = order.mult;
+        state.planName = `${order.name} ${order.mult}X`;
+        state.paidPlans[order.name] = {
+          tonPrice: order.tonPrice,
+          multiplier: order.mult,
+          to: RECEIVER_TON_ADDRESS,
+          paidAt: Date.now()
+        };
+        if (isNewPlan) {
+          state.boostPurchasesCount = Math.max(
+            Number(state.boostPurchasesCount || 0) + 1,
+            Object.keys(state.paidPlans).length
+          );
+        }
+
+        saveState();
+        updateUI();
+
+        statusEl.style.color = 'var(--ink-primary)';
+        statusEl.innerText = tr.paySuccessStatus(order.name, order.mult);
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast(tr.toastBoostActivated(order.name, order.mult));
+
+        setTimeout(() => {
+          closePaymentPage();
+        }, 1200);
+      } catch (err) {
+        statusEl.style.color = 'var(--ink-secondary)';
+        statusEl.innerText = tr.payCancelledStatus;
+      } finally {
+        payBtn.disabled = false;
+      }
+    }
+
+    function openWithdrawPaymentModal(amount) {
+      const tr = t();
+      pendingWithdrawOrder = {
+        amount,
+        feeTon: WITHDRAW_FEE_TON
+      };
+
+      document.getElementById('withdrawPayTitle').innerText = tr.withdrawPayTitle;
+      document.getElementById('withdrawPaySub').innerText = tr.withdrawPaySub(WITHDRAW_FEE_TON);
+      document.getElementById('withdrawPayAmount').innerText = `${WITHDRAW_FEE_TON} TON`;
+      document.getElementById('withdrawPaySum').innerText = `${Number(amount).toLocaleString('ru-RU')} UTYA`;
+      document.getElementById('confirmWithdrawTonPayBtn').innerText = tr.confirmWithdrawTonPayBtn(WITHDRAW_FEE_TON);
+
+      const statusEl = document.getElementById('withdrawPayStatus');
+      statusEl.style.color = 'var(--ink-secondary)';
+      statusEl.innerText = tr.withdrawWaitingStatus(WITHDRAW_FEE_TON);
+
+      document.getElementById('withdrawPayModal').classList.add('open');
+    }
+
+    function closeWithdrawPaymentModal() {
+      document.getElementById('withdrawPayModal').classList.remove('open');
+      pendingWithdrawOrder = null;
+    }
+
+    async function executeTonWithdrawPayment() {
+      if (!pendingWithdrawOrder) return;
+      const tr = t();
+      const order = { ...pendingWithdrawOrder };
+      const statusEl = document.getElementById('withdrawPayStatus');
+      const payBtn = document.getElementById('confirmWithdrawTonPayBtn');
+
+      if (!tonConnectUI) {
+        statusEl.style.color = 'var(--ink-primary)';
+        statusEl.innerText = tr.payUnavailableStatus;
+        return;
+      }
+
+      try {
+        payBtn.disabled = true;
+        statusEl.style.color = 'var(--ink-primary)';
+        statusEl.innerText = tr.payConnectingStatus;
+
+        if (!tonConnectUI.account) {
+          await tonConnectUI.openModal();
+        }
+
+        if (!tonConnectUI.account) {
+          statusEl.style.color = 'var(--ink-secondary)';
+          statusEl.innerText = tr.withdrawNoWalletStatus;
+          return;
+        }
+
+        statusEl.innerText = tr.payConfirmStatus(order.feeTon);
+
+        await tonConnectUI.sendTransaction({
+          validUntil: Math.floor(Date.now() / 1000) + 300,
+          messages: [
+            {
+              address: RECEIVER_TON_ADDRESS,
+              amount: String(Math.round(order.feeTon * 1e9))
+            }
+          ]
+        });
+
+        const withdrawAmount = Math.min(Number(order.amount), Number(state.balance));
+        if (withdrawAmount < MIN_WITHDRAW_UTYA || withdrawAmount > state.balance) {
+          statusEl.style.color = 'var(--ink-secondary)';
+          statusEl.innerText = tr.toastNoFunds;
+          return;
+        }
+
+        state.balance -= withdrawAmount;
+        state.withdrawn += withdrawAmount;
+        document.getElementById('withdrawInput').value = '';
+
+        const nowStr = new Date().toLocaleDateString('ru-RU');
+        state.withdrawals.unshift({
+          amount: withdrawAmount,
+          feeTon: order.feeTon,
+          to: RECEIVER_TON_ADDRESS,
+          date: nowStr,
+          status: 'PENDING'
+        });
+
+        saveState();
+        updateUI();
+
+        statusEl.style.color = 'var(--ink-primary)';
+        statusEl.innerText = tr.withdrawSuccessStatus;
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast(tr.toastWithdrawCreated);
+
+        setTimeout(() => {
+          closeWithdrawPaymentModal();
+        }, 1200);
+      } catch (err) {
+        statusEl.style.color = 'var(--ink-secondary)';
+        statusEl.innerText = tr.withdrawCancelledStatus;
+      } finally {
+        payBtn.disabled = false;
+      }
+    }
+
+    function dailyCheckIn() {
+      syncDailyCheckinCooldown();
+      const tr = t();
+      const currentStreak = Number(state.streak || 0);
+      if (state.dailyCheckedIn || currentStreak >= CHECKIN_MAX_DAYS) return;
+
+      const nextDay = currentStreak + 1;
+      const reward = getCheckinDayReward(nextDay);
+      state.balance += reward;
+      state.streak = nextDay;
+      state.dailyCheckedIn = true;
+      state.lastCheckinAt = Date.now();
+
+      saveState();
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      showToast(tr.toastCheckin(nextDay, reward));
+      updateUI();
+    }
+
+    function setMaxWithdraw() {
+      document.getElementById('withdrawInput').value = state.balance;
+    }
+
+    function submitWithdraw() {
+      const tr = t();
+      const amount = Number(document.getElementById('withdrawInput').value);
+      if (amount < MIN_WITHDRAW_UTYA) {
+        showToast(tr.toastMinWithdraw);
+        return;
+      }
+      if (amount > state.balance) {
+        showToast(tr.toastNoFunds);
+        return;
+      }
+      openWithdrawPaymentModal(amount);
+    }
+
+    function switchTab(tabName, el) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+      if (el) {
+        el.classList.add('active');
+      } else {
+        document.querySelector(`.nav-item[data-tab="${tabName}"]`)?.classList.add('active');
+      }
+      if (tabName === 'bonus') {
+        syncBonusState(Date.now(), 'tab');
+        renderBonusGridUI();
+      } else if (tabName === 'invite') {
+        syncReferralsFromFirebase(user);
+      }
+    }
+
+    function scrollToBoosts() {
+      document.getElementById('boostsSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function connectWallet() {
+      const tr = t();
+      if (tonConnectUI) {
+        state.walletAddress ? tonConnectUI.disconnect() : tonConnectUI.openModal();
+      } else {
+        showToast(tr.toastOpenInTg);
+      }
+    }
+
+    function copyText(text, msg) {
+      navigator.clipboard.writeText(text);
+      showToast(msg);
+    }
+
+    function copyContractAddress() {
+      copyText(TOKEN_CONTRACT_ADDRESS, t().contractCopied);
+    }
+
+    function copyRefLink() {
+      const uid = user?.id || '123456';
+      copyText(buildReferralLink(uid), t().toastRefCopied);
+    }
+
+    function shareRefLink() {
+      const uid = user?.id || '123456';
+      const url = encodeURIComponent(buildReferralLink(uid));
+      const text = encodeURIComponent(t().toastShareText);
+      tg.openTelegramLink(`https://t.me/share/url?url=${url}&text=${text}`);
+    }
+
+    function refreshMarket(showFeedback = false) {
+      fetchLiveTokenPrice(showFeedback);
+    }
+
+    setInterval(() => {
+      const wasCheckedIn = state.dailyCheckedIn;
+      const cooldown = syncDailyCheckinCooldown();
+      const prevTempUntil = Number(state.bonusTempBoostUntil || 0);
+      syncBonusState(Date.now(), 'tick');
+      const tempChanged = prevTempUntil > 0 && !state.bonusTempBoostUntil;
+
+      if ((!state.readyToClaim && state.cycleEndTime) || (wasCheckedIn && cooldown.ready) || tempChanged) {
+        updateUI();
+      } else {
+        renderBonusGridUI();
+      }
+    }, 1000);
+
+    setInterval(() => {
+      triggerBarrelDuckDrop();
+    }, 2000);
+
+    setInterval(() => {
+      fetchLiveTokenPrice(false);
+    }, 60000);
+
+    setInterval(() => {
+      syncReferralsFromFirebase(user);
+      registerAndSyncTotalUsers(user);
+    }, 20000);
+
+    initBlurrySnow();
+    syncAdsHiddenState();
+    applyStaticTranslations();
+    renderTokenMarket();
+    updateUI();
+    triggerBarrelDuckDrop();
+    fetchLiveTokenPrice(false);
+  </script>
+</body>
+</html>
