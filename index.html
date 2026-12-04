@@ -1,0 +1,3767 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Utya TON Mine</title>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://malabrat327-cmd.github.io/utya-ton-mine/">
+  <meta property="og:title" content="Utya TON Mine">
+  <meta property="og:description" content="Майни UTYA вместе со мной в Telegram! Бусты 3x–50x, ежедневные чекины и награды.">
+  <meta property="og:image" content="https://malabrat327-cmd.github.io/utya-ton-mine/1796191153925.jpg">
+  <meta property="og:image:secure_url" content="https://malabrat327-cmd.github.io/utya-ton-mine/1796191153925.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="640">
+  <meta property="og:image:height" content="360">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Utya TON Mine">
+  <meta name="twitter:description" content="Майни UTYA вместе со мной в Telegram! Бусты 3x–50x, ежедневные чекины и награды.">
+  <meta name="twitter:image" content="https://malabrat327-cmd.github.io/utya-ton-mine/1796191153925.jpg">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+  <style>
+    :root {
+      --bg-pure: #000000;
+      --surface-1: #090909;
+      --surface-2: #121212;
+      --surface-3: #1a1a1a;
+      --surface-active: #262626;
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.28);
+      --border-bright: #ffffff;
+      --ink-primary: #e5e5e5;
+      --ink-bright: #ffffff;
+      --ink-secondary: #a3a3a3;
+      --ink-muted: #737373;
+      --ink-inverse: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-pure);
+      color: var(--ink-primary);
+      min-height: 100vh;
+      padding-bottom: 104px;
+      user-select: none;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(212, 212, 216, 0.45) 55%, rgba(212, 212, 216, 0) 100%);
+      filter: blur(var(--flake-blur, 2px));
+      opacity: var(--flake-opacity, 0.35);
+      will-change: transform;
+      animation: snowFall var(--flake-duration, 12s) linear var(--flake-delay, 0s) infinite;
+    }
+
+    @keyframes snowFall {
+      0% {
+        transform: translate3d(0, -16px, 0);
+      }
+      50% {
+        transform: translate3d(var(--flake-drift, 14px), 52vh, 0);
+      }
+      100% {
+        transform: translate3d(calc(var(--flake-drift, 14px) * -0.4), 108vh, 0);
+      }
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .avatar-box {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      color: var(--ink-primary);
+    }
+
+    .avatar-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .avatar-photo.visible {
+      display: block;
+    }
+
+    .avatar-fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      color: var(--ink-primary);
+    }
+
+    .avatar-fallback.hidden {
+      display: none;
+    }
+
+    .user-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-handle {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wallet-balance-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .wallet-top-controls {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .lang-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .lang-toggle-btn:active {
+      transform: scale(0.96);
+      background: var(--surface-3);
+    }
+
+    .wallet-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .balance-line-row {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .top-balance {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-bright);
+      white-space: nowrap;
+    }
+
+    .top-usd {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .balance-line-row.balance-pop {
+      animation: balancePop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    @keyframes balancePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+
+    .container {
+      padding: 14px 16px;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: rgba(9, 9, 9, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 11px;
+    }
+
+    .brand-tag {
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: var(--ink-primary);
+    }
+
+    .brand-meta {
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+
+    .tab-view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(9, 9, 9, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .mining-card {
+      background: rgba(9, 9, 9, 0.93);
+      border: 1px solid var(--border-strong);
+      position: relative;
+    }
+
+    .mining-badges {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink-primary);
+    }
+
+    .badge-free {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .badge-boost {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+
+    .barrel-stage {
+      background: var(--bg-pure);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .barrel-visual {
+      width: 126px;
+      height: 116px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dropping-duck {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      margin-left: -11px;
+      color: var(--ink-bright);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+    }
+
+    .dropping-duck.drop-now {
+      animation: duckDropIntoBarrel 0.72s cubic-bezier(0.35, 0, 0.85, 0.45) forwards;
+    }
+
+    @keyframes duckDropIntoBarrel {
+      0% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.75) rotate(-14deg);
+      }
+      18% {
+        opacity: 1;
+        transform: translateY(2px) scale(1) rotate(-6deg);
+      }
+      72% {
+        opacity: 1;
+        transform: translateY(24px) scale(0.95) rotate(8deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(34px) scale(0.65) rotate(14deg);
+      }
+    }
+
+    .barrel-box {
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 50% 88%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .barrel-box.is-shaking {
+      animation: barrelShake 0.42s ease-in-out;
+    }
+
+    @keyframes barrelShake {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-6deg) scale(1.03, 0.97); }
+      40% { transform: rotate(5.5deg) scale(0.98, 1.02); }
+      60% { transform: rotate(-4deg) scale(1.01, 0.99); }
+      80% { transform: rotate(2.5deg) scale(1); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .barrel-svg {
+      width: 92px;
+      height: 92px;
+      display: block;
+    }
+
+    .flock-flight-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 250;
+      overflow: hidden;
+    }
+
+    .flying-duck {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      color: var(--ink-bright);
+      filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.35));
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .barrel-readout {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mined-label {
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      color: var(--ink-secondary);
+      font-weight: 700;
+    }
+
+    .mined-amount-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .mined-amount {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--ink-bright);
+      line-height: 1.05;
+    }
+
+    .mined-ticker {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-secondary);
+    }
+
+    .mined-usd {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .oil-cycle-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .oil-cycle-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--ink-bright);
+      border-radius: 999px;
+      transition: width 0.4s linear;
+    }
+
+    .status-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .status-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-primary);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      border: 1px solid var(--ink-primary);
+      border-radius: 14px;
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s, background 0.15s;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+      opacity: 0.9;
+    }
+
+    .btn-primary:disabled {
+      background: var(--surface-2);
+      border-color: var(--border-subtle);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    .token-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .token-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .token-actions-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-dex {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+
+    .btn-dex:active {
+      transform: scale(0.96);
+      background: var(--surface-3);
+      border-color: var(--ink-primary);
+    }
+
+    .token-price-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .token-price {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--ink-primary);
+    }
+
+    .price-change {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .price-change.positive {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .contract-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      min-width: 0;
+    }
+
+    .contract-addr-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: monospace;
+      font-size: 11px;
+      color: var(--ink-primary);
+      min-width: 0;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--ink-primary);
+      margin: 18px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .plans-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .plan-card {
+      background: rgba(9, 9, 9, 0.92);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--ink-primary);
+    }
+
+    .plan-card.active-plan {
+      border-color: var(--ink-bright);
+      background: rgba(18, 18, 18, 0.96);
+    }
+
+    .plan-left {
+      min-width: 82px;
+      flex-shrink: 0;
+    }
+
+    .plan-name {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--ink-secondary);
+    }
+
+    .plan-mult {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--ink-bright);
+      line-height: 1.1;
+      margin: 2px 0;
+    }
+
+    .plan-sub {
+      font-size: 9px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .plan-middle {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .plan-details {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .plan-details b {
+      color: var(--ink-primary);
+    }
+
+    .plan-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .plan-price-btn {
+      position: relative;
+      overflow: hidden;
+      min-width: 82px;
+      background:
+        linear-gradient(
+          115deg,
+          #161618 0%,
+          #2a2a2e 22%,
+          #d4d4d8 48%,
+          #ffffff 52%,
+          #a1a1aa 62%,
+          #242428 84%,
+          #141416 100%
+        );
+      background-size: 240% 100%;
+      background-position: 85% 0;
+      border: 1px solid rgba(228, 228, 231, 0.55);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 0 14px rgba(212, 212, 216, 0.14);
+      color: var(--ink-bright);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      animation: silverShimmer 3.6s ease-in-out infinite;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .plan-price-btn::after {
+      content: '';
+      position: absolute;
+      top: -40%;
+      left: -65%;
+      width: 45%;
+      height: 180%;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      transform: skewX(-24deg);
+      animation: silverSweep 3.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .plan-price-btn:active {
+      transform: scale(0.96);
+    }
+
+    .plan-card.active-plan .plan-price-btn {
+      border-color: var(--ink-bright);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 0 18px rgba(255, 255, 255, 0.24);
+    }
+
+    @keyframes silverShimmer {
+      0%, 100% {
+        background-position: 90% 0;
+      }
+      50% {
+        background-position: 10% 0;
+      }
+    }
+
+    @keyframes silverSweep {
+      0%, 100% {
+        left: -65%;
+        opacity: 0;
+      }
+      45% {
+        opacity: 0.9;
+      }
+      80% {
+        left: 135%;
+        opacity: 0;
+      }
+    }
+
+    .plan-roi {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-primary);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Bonus 50-cell grid styles */
+    .bonus-top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .bonus-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink-bright);
+    }
+
+    .bonus-subtitle {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+      margin-top: 3px;
+    }
+
+    .bonus-attempt-pill {
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 7px 11px;
+      text-align: right;
+      min-width: 102px;
+    }
+
+    .bonus-attempt-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+    }
+
+    .bonus-attempt-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink-bright);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bonus-timers-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .bonus-timer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 9px 10px;
+    }
+
+    .bonus-timer-label {
+      font-size: 10px;
+      color: var(--ink-secondary);
+      font-weight: 700;
+    }
+
+    .bonus-timer-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-bright);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bonus-active-boost-banner {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-bright);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bonus-grid-50 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .bonus-cell {
+      aspect-ratio: 1 / 1.06;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink-bright);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 4px 2px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .bonus-cell:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .bonus-cell.unopened-ready {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    .bonus-cell.unopened-ready:hover {
+      background: var(--surface-3);
+      border-color: var(--border-bright);
+    }
+
+    .bonus-cell.unopened-locked {
+      background: var(--surface-1);
+      border-color: var(--border-subtle);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    .bonus-cell.opened-reward {
+      background: var(--surface-active);
+      border-color: var(--border-bright);
+      color: var(--ink-bright);
+      cursor: default;
+    }
+
+    .bonus-cell.opened-bomb {
+      background: var(--bg-pure);
+      border-color: var(--border-subtle);
+      color: var(--ink-muted);
+      cursor: default;
+    }
+
+    .bonus-cell-num {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      line-height: 1;
+    }
+
+    .bonus-cell.unopened-locked .bonus-cell-num,
+    .bonus-cell.opened-bomb .bonus-cell-num {
+      color: var(--ink-muted);
+    }
+
+    .bonus-cell-icon {
+      font-size: 14px;
+      line-height: 1.1;
+      font-weight: 800;
+    }
+
+    .bonus-cell-text {
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.1;
+      text-align: center;
+      letter-spacing: -0.2px;
+    }
+
+    .bonus-legend-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+    }
+
+    .bonus-legend-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .bonus-legend-item b {
+      color: var(--ink-primary);
+    }
+
+    .watch-earn-card {
+      display: none !important;
+    }
+
+    .checkin-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .checkin-days-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .checkin-day-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 4px;
+      text-align: center;
+      color: var(--ink-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .checkin-day-box.claimed {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .checkin-day-box.claimed .checkin-day-reward {
+      color: var(--ink-primary);
+    }
+
+    .checkin-day-box.current {
+      background: var(--surface-active);
+      border: 1.5px solid var(--border-bright);
+      color: var(--ink-bright);
+    }
+
+    .checkin-day-box.current .checkin-day-num {
+      color: var(--ink-bright);
+      opacity: 1;
+    }
+
+    .checkin-day-box.current .checkin-day-reward {
+      color: var(--ink-bright);
+    }
+
+    .checkin-day-num {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .checkin-day-reward {
+      font-size: 11px;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--ink-secondary);
+    }
+
+    .checkin-day-tag {
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      margin-top: 2px;
+      color: var(--ink-bright);
+    }
+
+    .checkin-footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 12px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+
+    .task-reward {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+    }
+
+    .streak-steps-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .streak-step-seg {
+      height: 6px;
+      border-radius: 6px;
+      background: var(--surface-3);
+      transition: background 0.25s ease;
+    }
+
+    .streak-step-seg.filled {
+      background: var(--ink-primary);
+    }
+
+    .btn-small {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--ink-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .btn-small.toggle-collapse {
+      padding: 6px 10px;
+      font-size: 11px;
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+    }
+
+    .btn-small.done {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--ink-primary);
+      cursor: default;
+    }
+
+    .btn-small.locked {
+      background: var(--surface-1);
+      border-color: var(--border-subtle);
+      color: var(--ink-muted);
+      cursor: not-allowed;
+    }
+
+    .invite-hero {
+      text-align: center;
+      background: rgba(9, 9, 9, 0.92);
+      border: 1px solid var(--border-strong);
+    }
+
+    .invite-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-secondary {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink-primary);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .milestone-item {
+      margin-bottom: 12px;
+    }
+
+    .milestone-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .milestone-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-3);
+      border-radius: 6px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .milestone-fill {
+      height: 100%;
+      background: var(--ink-primary);
+      border-radius: 6px;
+    }
+
+    .ref-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 11px 12px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+    }
+
+    .ref-item-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .ref-item-main {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .ref-item-handle {
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--ink-bright);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ref-item-sub {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ref-status-badge {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .ref-status-badge.active {
+      background: var(--surface-active);
+      border: 1px solid var(--border-bright);
+      color: var(--ink-bright);
+    }
+
+    .ref-status-badge.inactive {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-muted);
+    }
+
+    .input-group {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      margin: 12px 0 8px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .withdraw-input {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--ink-primary);
+      font-size: 18px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .max-btn {
+      flex: 0 0 auto;
+      padding: 0 16px;
+      min-height: 46px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-history {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .support-footer-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      margin-bottom: 6px;
+    }
+
+    .support-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(9, 9, 9, 0.94);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-bright);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .support-btn:active {
+      transform: scale(0.96);
+      background: var(--surface-2);
+      border-color: var(--ink-bright);
+    }
+
+    .total-users-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      letter-spacing: 0.3px;
+    }
+
+    .headset-metric-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .total-users-count {
+      color: var(--ink-bright);
+      font-weight: 800;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 456px;
+      margin: 0 auto;
+      background: rgba(9, 9, 9, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 5px;
+      z-index: 100;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 2px;
+      border-radius: 20px;
+      color: var(--ink-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 0;
+    }
+
+    .nav-item.active {
+      background: var(--surface-2);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .nav-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 21px;
+      height: 21px;
+      margin-bottom: 2px;
+      color: currentColor;
+    }
+
+    .nav-icon svg {
+      width: 19px;
+      height: 19px;
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      top: 75px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      border: 1px solid var(--ink-primary);
+      color: var(--ink-primary);
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .pay-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .pay-modal.open {
+      display: flex;
+    }
+
+    .pay-sheet {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 18px;
+    }
+
+    .pay-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin-bottom: 6px;
+    }
+
+    .pay-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .pay-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+
+    .pay-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pay-cancel-btn {
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-pure);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pay-log {
+      margin-top: 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      min-height: 18px;
+      color: var(--ink-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
+  <div class="flock-flight-layer" id="flockFlightLayer" aria-hidden="true"></div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="utya-duck" viewBox="0 0 24 24">
+        <path d="M16 9a3.5 3.5 0 1 0-3.5-3.5c0 .7.2 1.3.6 1.8L9.5 11H6.5a2.5 2.5 0 0 0 0 5H8l2 2.5h5.5a4.5 4.5 0 0 0 4.5-4.5v-1A4 4 0 0 0 16 9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="15.7" cy="5.4" r="1.1" fill="currentColor"/>
+        <path d="M19.5 6.3l2.2.7-2.2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="tg-plane-icon" viewBox="0 0 24 24">
+        <path d="M21.5 3.5L2.8 10.7c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 11.1-7c.5-.3 1-.1.6.2l-9 8.1-.3 4.9c.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8L22.9 4.7c.3-1.1-.4-1.6-1.4-1.2z" fill="currentColor"/>
+      </symbol>
+      <symbol id="support-headset-icon" viewBox="0 0 24 24">
+        <path d="M4 13v-1a8 8 0 0 1 16 0v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <rect x="2.5" y="12" width="4" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+        <rect x="17.5" y="12" width="4" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M19.5 19a3.5 3.5 0 0 1-3.5 2.5h-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <clipPath id="barrelFillClip">
+        <path d="M35 28 H85 C93 47 93 73 85 92 H35 C27 73 27 47 35 28 Z"/>
+      </clipPath>
+    </defs>
+  </svg>
+
+  <div class="toast" id="toast">Уведомление</div>
+
+  <header class="header">
+    <div class="user-info">
+      <div class="avatar-box">
+        <img class="avatar-photo" id="headerAvatarPhoto" alt="Avatar">
+        <span class="avatar-fallback" id="headerAvatarFallback">
+          <svg width="20" height="20"><use href="#utya-duck"/></svg>
+        </span>
+      </div>
+      <div style="min-width: 0;">
+        <div class="user-name" id="tgName">Crypto</div>
+        <div class="user-handle" id="tgHandle">@username</div>
+      </div>
+    </div>
+
+    <div class="wallet-balance-box" id="headerBalanceTarget">
+      <div class="wallet-top-controls">
+        <button class="lang-toggle-btn" id="langToggleBtn" type="button" onclick="toggleLanguage()">EN</button>
+        <div class="wallet-pill" id="headerWalletBtn" onclick="connectWallet()">
+          <span id="walletShort">Connect TON</span>
+        </div>
+      </div>
+      <div class="balance-line-row" id="headerBalanceWrap">
+        <span class="top-balance"><span id="headerBalance">0</span> UTYA</span>
+        <span class="top-usd">≈ $<span id="headerUsd">0.00</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <div class="brand-strip">
+      <span class="brand-tag" id="brandStripTag">UTYA TON MINE</span>
+      <span class="brand-meta" id="brandStripMeta">ЦИКЛЫ 3Ч • БУСТЫ TON</span>
+    </div>
+
+    <section id="tab-home" class="tab-view active">
+      <div class="card mining-card">
+        <div class="mining-badges">
+          <div class="badge badge-free" id="currentPlanBadge">FREE 1X</div>
+          <div class="badge badge-boost" onclick="scrollToBoosts()" id="topBoostBadge">БУСТ ДО 50×</div>
+        </div>
+
+        <div class="barrel-stage" id="barrelStage">
+          <div class="barrel-visual" id="barrelVisual" aria-hidden="true">
+            <div class="dropping-duck" id="droppingDuck">
+              <svg width="22" height="22"><use href="#utya-duck"/></svg>
+            </div>
+
+            <div class="barrel-box" id="barrelBox">
+              <svg class="barrel-svg" viewBox="0 0 120 112" fill="none">
+                <line x1="16" y1="100" x2="104" y2="100" stroke="#ffffff" stroke-width="1.8" opacity="0.35" stroke-linecap="round"/>
+
+                <g clip-path="url(#barrelFillClip)">
+                  <rect id="barrelFillRect" x="24" y="28" width="72" height="64" fill="#ffffff" opacity="0.16"/>
+                </g>
+
+                <path d="M35 28 H85 C93 47 93 73 85 92 H35 C27 73 27 47 35 28 Z" fill="rgba(18, 18, 18, 0.45)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+
+                <ellipse cx="60" cy="28" rx="25" ry="5.5" fill="#090909" stroke="#ffffff" stroke-width="2"/>
+                <rect x="51" y="26.5" width="18" height="3" rx="1.5" fill="#ffffff"/>
+
+                <path d="M31 44 Q60 48 89 44" stroke="#d4d4d8" stroke-width="2.1" stroke-linecap="round"/>
+                <path d="M31 76 Q60 80 89 76" stroke="#d4d4d8" stroke-width="2.1" stroke-linecap="round"/>
+
+                <text x="60" y="67" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">$</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="barrel-readout">
+            <div class="mined-label" id="minedLabelText">ДОБЫТО</div>
+            <div class="mined-amount-row">
+              <div class="mined-amount" id="minedAmount">10</div>
+              <div class="mined-ticker">UTYA</div>
+            </div>
+            <div class="mined-usd">≈ $<span id="minedUsd">0.00</span></div>
+            <div class="oil-cycle-track" aria-hidden="true">
+              <div class="oil-cycle-fill" id="oilCycleFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-pills">
+          <div class="status-pill"><span id="multiplierText">1x</span></div>
+          <div class="status-pill"><span id="hourlyRateText">+3.3/ч</span></div>
+          <div class="status-pill" id="timerPill"><span id="timerText">READY</span></div>
+        </div>
+
+        <button class="btn-primary" id="claimBtn" onclick="claimTokens()">
+          <span id="claimBtnPrefix">CLAIM</span> <span id="claimBtnAmount">10</span> UTYA
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="token-header">
+          <div class="token-title-wrap">
+            <div class="avatar-box" style="width: 38px; height: 38px;">
+              <span class="avatar-fallback">
+                <svg width="20" height="20"><use href="#utya-duck"/></svg>
+              </span>
+            </div>
+            <div>
+              <div style="font-weight: 800; font-size: 16px;" id="tokenTitle">Utya</div>
+              <div style="font-size: 12px; color: var(--ink-secondary);" id="tokenSymbol">$UTYA</div>
+            </div>
+          </div>
+          <div class="token-actions-group">
+            <button class="btn-dex" id="dexscreenerBtn" type="button" onclick="openDexScreener()" title="DexScreener">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+              <span id="dexBtnLabel">DEX</span>
+            </button>
+            <button class="btn-small" id="refreshMarketBtn" type="button" onclick="refreshMarket(true)">↻</button>
+          </div>
+        </div>
+
+        <div class="token-price-row">
+          <div class="token-price" id="tokenPriceText">$0.0000</div>
+          <div class="price-change positive" id="tokenChangeText">+0.00%</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label" id="mcapLabelText">MARKET CAP</div>
+            <div class="stat-val" id="tokenMcapText">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label" id="fdvLabelText">FDV</div>
+            <div class="stat-val" id="tokenFdvText">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label" id="liqLabelText">LIQUIDITY</div>
+            <div class="stat-val" id="tokenLiquidityText">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label" id="volLabelText">VOL 24H</div>
+            <div class="stat-val" id="tokenVolText">$0</div>
+          </div>
+        </div>
+
+        <div class="contract-row">
+          <span class="contract-addr-text" id="tokenContractShort">EQBaCgUw...taneLA</span>
+          <button class="btn-small" id="copyContractBtn" style="padding: 5px 10px;" onclick="copyContractAddress()">COPY</button>
+        </div>
+      </div>
+
+      <div id="boostsSection">
+        <div class="section-title" id="boostSectionTitle">BOOST YOUR MINING</div>
+        <div class="card" id="boostNoticeCard" style="padding: 12px; font-size: 12px; color: var(--ink-secondary);">
+          <b>7-day plans</b> — увеличивают хешрейт и награду за каждый клейм только после оплаты в TON
+        </div>
+
+        <div class="plans-list">
+          <div class="plan-card" id="plan-card-SPARK">
+            <div class="plan-left">
+              <div class="plan-name">SPARK</div>
+              <div class="plan-mult">3x</div>
+              <div class="plan-sub hash-power-label">HASH POWER</div>
+            </div>
+            <div class="plan-middle">
+              <div class="plan-details">
+                <span class="per-claim-label">Per claim:</span> <b>30</b><br>
+                <span class="daily-label">Daily (8×):</span> <b>240</b><br>
+                <span class="days7-label">7 days:</span> <b>1 680</b>
+              </div>
+            </div>
+            <div class="plan-right">
+              <button class="plan-price-btn" onclick="openPaymentPage('SPARK', 3, 3, 200)">3 TON</button>
+              <div class="plan-roi">+200%</div>
+            </div>
+          </div>
+
+          <div class="plan-card" id="plan-card-BLAZE">
+            <div class="plan-left">
+              <div class="plan-name">BLAZE</div>
+              <div class="plan-mult">8x</div>
+              <div class="plan-sub hash-power-label">HASH POWER</div>
+            </div>
+            <div class="plan-middle">
+              <div class="plan-details">
+                <span class="per-claim-label">Per claim:</span> <b>80</b><br>
+                <span class="daily-label">Daily (8×):</span> <b>640</b><br>
+                <span class="days7-label">7 days:</span> <b>4 480</b>
+              </div>
+            </div>
+            <div class="plan-right">
+              <button class="plan-price-btn" onclick="openPaymentPage('BLAZE', 8, 6, 500)">6 TON</button>
+              <div class="plan-roi">+700%</div>
+            </div>
+          </div>
+
+          <div class="plan-card" id="plan-card-SURGE">
+            <div class="plan-left">
+              <div class="plan-name">SURGE</div>
+              <div class="plan-mult">13x</div>
+              <div class="plan-sub hash-power-label">HASH POWER</div>
+            </div>
+            <div class="plan-middle">
+              <div class="plan-details">
+                <span class="per-claim-label">Per claim:</span> <b>130</b><br>
+                <span class="daily-label">Daily (8×):</span> <b>1 040</b><br>
+                <span class="days7-label">7 days:</span> <b>7 280</b>
+              </div>
+            </div>
+            <div class="plan-right">
+              <button class="plan-price-btn" onclick="openPaymentPage('SURGE', 13, 10, 1000)">10 TON</button>
+              <div class="plan-roi">+1200%</div>
+            </div>
+          </div>
+
+          <div class="plan-card" id="plan-card-INFERNO">
+            <div class="plan-left">
+              <div class="plan-name">INFERNO</div>
+              <div class="plan-mult">20x</div>
+              <div class="plan-sub hash-power-label">HASH POWER</div>
+            </div>
+            <div class="plan-middle">
+              <div class="plan-details">
+                <span class="per-claim-label">Per claim:</span> <b>200</b><br>
+                <span class="daily-label">Daily (8×):</span> <b>1 600</b><br>
+                <span class="days7-label">7 days:</span> <b>11 200</b>
+              </div>
+            </div>
+            <div class="plan-right">
+              <button class="plan-price-btn" onclick="openPaymentPage('INFERNO', 20, 15, 1500)">15 TON</button>
+              <div class="plan-roi">+1900%</div>
+            </div>
+          </div>
+
+          <div class="plan-card" id="plan-card-SUPERNOVA">
+            <div class="plan-left">
+              <div class="plan-name">SUPERNOVA</div>
+              <div class="plan-mult">50x</div>
+              <div class="plan-sub hash-power-label">HASH POWER</div>
+            </div>
+            <div class="plan-middle">
+              <div class="plan-details">
+                <span class="per-claim-label">Per claim:</span> <b>500</b><br>
+                <span class="daily-label">Daily (8×):</span> <b>4 000</b><br>
+                <span class="days7-label">7 days:</span> <b>28 000</b>
+              </div>
+            </div>
+            <div class="plan-right">
+              <button class="plan-price-btn" onclick="openPaymentPage('SUPERNOVA', 50, 50, 3000)">50 TON</button>
+              <div class="plan-roi">+4900%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="support-footer-wrap">
+        <button class="support-btn" type="button" onclick="openSupportChat()">
+          <svg width="16" height="16" aria-hidden="true"><use href="#tg-plane-icon"/></svg>
+          <span class="support-btn-label">Поддержка</span>
+        </button>
+        <div class="total-users-pill">
+          <svg class="headset-metric-icon" aria-hidden="true"><use href="#support-headset-icon"/></svg>
+          <span class="total-users-count">...</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-earn" class="tab-view">
+      <div class="card watch-earn-card" id="watchEarnCard" style="display: none;" aria-hidden="true"></div>
+
+      <div class="card">
+        <div class="checkin-card-header">
+          <div>
+            <div style="font-weight: 800; font-size: 16px;" id="checkinTitleText">Ежедневный вход (30 дней)</div>
+            <div style="font-size: 12px; color: var(--ink-secondary); margin-top: 3px;" id="streakText">0 дн. серия • +5 UTYA/день</div>
+          </div>
+          <button class="btn-small toggle-collapse" id="checkinToggleCollapseBtn" type="button" onclick="toggleCheckinCollapse()">5 ДНЕЙ</button>
+        </div>
+
+        <div class="checkin-days-grid" id="checkinDaysGrid"></div>
+
+        <div class="checkin-footer-row">
+          <div style="font-size: 12px; font-weight: 700; color: var(--ink-secondary);" id="checkinNextRewardText">День 1: +5 UTYA</div>
+          <button class="btn-primary" style="width: auto; padding: 10px 18px; font-size: 13px;" id="checkinBtn" onclick="dailyCheckIn()">
+            ОТМЕТИТЬСЯ (+5)
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <div style="font-weight: 800; font-size: 16px;" id="claimStreakTitleText">Серия клеймов подряд</div>
+            <div style="font-size: 12px; color: var(--ink-secondary); margin-top: 3px;" id="claimStreakSubText">3 клейма подряд • 0/3</div>
+            <div class="task-reward">+50 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="claimStreakBtn" type="button">0/3</button>
+        </div>
+        <div class="streak-steps-bar" id="claimStreakStepsBar" aria-hidden="true">
+          <div class="streak-step-seg"></div>
+          <div class="streak-step-seg"></div>
+          <div class="streak-step-seg"></div>
+        </div>
+      </div>
+
+      <div class="card" id="walletConnectTaskCard">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+          <div>
+            <div style="font-weight: 800; font-size: 16px;" id="walletConnectTaskTitle">Подключение TON-кошелька</div>
+            <div style="font-size: 12px; color: var(--ink-secondary); margin-top: 3px;" id="walletConnectTaskSub">Привяжите кошелёк через TON Connect</div>
+            <div class="task-reward">+50 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="walletConnectTaskBtn" type="button">ЗАКРЫТО</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 0;">
+        <div class="section-title" style="margin-top: 0;" id="boostPurchasesTitle">Задания за покупку буста</div>
+
+        <div class="task-row">
+          <div>
+            <div style="font-weight: 700; font-size: 14px;" id="buyBoost1Title">1-й купленный буст</div>
+            <div class="task-reward">+200 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="boostPurchase1Btn" type="button">LOCKED</button>
+        </div>
+
+        <div class="task-row">
+          <div>
+            <div style="font-weight: 700; font-size: 14px;" id="buyBoost2Title">2-й купленный буст</div>
+            <div class="task-reward">+500 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="boostPurchase2Btn" type="button">LOCKED</button>
+        </div>
+
+        <div class="task-row">
+          <div>
+            <div style="font-weight: 700; font-size: 14px;" id="buyBoost3Title">3-й купленный буст</div>
+            <div class="task-reward">+1000 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="boostPurchase3Btn" type="button">LOCKED</button>
+        </div>
+
+        <div class="task-row">
+          <div>
+            <div style="font-weight: 700; font-size: 14px;" id="buyBoost4Title">4-й купленный буст</div>
+            <div class="task-reward">+1500 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="boostPurchase4Btn" type="button">LOCKED</button>
+        </div>
+
+        <div class="task-row" style="margin-bottom: 0;">
+          <div>
+            <div style="font-weight: 700; font-size: 14px;" id="buyBoost5Title">5-й купленный буст</div>
+            <div class="task-reward">+3000 UTYA</div>
+          </div>
+          <button class="btn-small locked" id="boostPurchase5Btn" type="button">LOCKED</button>
+        </div>
+      </div>
+
+      <div class="support-footer-wrap">
+        <button class="support-btn" type="button" onclick="openSupportChat()">
+          <svg width="16" height="16" aria-hidden="true"><use href="#tg-plane-icon"/></svg>
+          <span class="support-btn-label">Поддержка</span>
+        </button>
+        <div class="total-users-pill">
+          <svg class="headset-metric-icon" aria-hidden="true"><use href="#support-headset-icon"/></svg>
+          <span class="total-users-count">...</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-bonus" class="tab-view">
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="bonus-top-header">
+          <div>
+            <div class="bonus-title" id="bonusTabTitle">Бонусное поле</div>
+            <div class="bonus-subtitle" id="bonusTabSubtitle">50 ячеек (5 в ряд). Попытка каждые 30 мин. Пропуск 2 ч или новый день — сброс и перемешивание.</div>
+          </div>
+          <div class="bonus-attempt-pill">
+            <div class="bonus-attempt-label" id="bonusAttemptLabel">ПОПЫТКА</div>
+            <div class="bonus-attempt-val" id="bonusAttemptValue">1 / 1</div>
+          </div>
+        </div>
+
+        <div class="bonus-timers-row">
+          <div class="bonus-timer-box">
+            <div class="bonus-timer-label" id="bonusNextAttemptLabel">До попытки (30м)</div>
+            <div class="bonus-timer-val" id="bonusNextAttemptTimer">ДОСТУПНА</div>
+          </div>
+          <div class="bonus-timer-box">
+            <div class="bonus-timer-label" id="bonusExpireResetLabel">Сброс при пропуске (2ч)</div>
+            <div class="bonus-timer-val" id="bonusExpireResetTimer">—</div>
+          </div>
+        </div>
+
+        <div class="bonus-active-boost-banner" id="bonusActiveBoostBanner" style="display: none;">
+          <span id="bonusActiveBoostText">Активен буст 3x</span>
+          <strong id="bonusActiveBoostTimer">00:00:00</strong>
+        </div>
+
+        <div class="bonus-grid-50" id="bonusGrid50"></div>
+
+        <div class="bonus-legend-grid" id="bonusLegendGrid">
+          <div class="bonus-legend-item"><span id="legendGrandLabel">Главный приз (1):</span> <b>3x • 9ч (3 цикла)</b></div>
+          <div class="bonus-legend-item"><span id="legendHourBoostLabel">Буст 3x • 1ч (2):</span> <b>3x • 1ч</b></div>
+          <div class="bonus-legend-item"><span id="legend50CoinsLabel">50 монет (1):</span> <b>50 UTYA</b></div>
+          <div class="bonus-legend-item"><span id="legend20CoinsLabel">20 монет (3):</span> <b>20 UTYA × 3</b></div>
+          <div class="bonus-legend-item"><span id="legend10CoinsLabel">10 монет (5):</span> <b>10 UTYA × 5</b></div>
+          <div class="bonus-legend-item"><span id="legend5CoinsLabel">5 монет (10):</span> <b>5 UTYA × 10</b></div>
+          <div class="bonus-legend-item" style="grid-column: 1 / -1;"><span id="legendBombLabel">Остальные ячейки (28):</span> <b id="legendBombValue">Бомба</b></div>
+        </div>
+      </div>
+
+      <div class="support-footer-wrap">
+        <button class="support-btn" type="button" onclick="openSupportChat()">
+          <svg width="16" height="16" aria-hidden="true"><use href="#tg-plane-icon"/></svg>
+          <span class="support-btn-label">Поддержка</span>
+        </button>
+        <div class="total-users-pill">
+          <svg class="headset-metric-icon" aria-hidden="true"><use href="#support-headset-icon"/></svg>
+          <span class="total-users-count">...</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-invite" class="tab-view">
+      <div class="card invite-hero">
+        <div style="font-size: 22px; font-weight: 800; margin-bottom: 6px;" id="inviteHeroTitle">Invite Friends,<br>Share UTYA</div>
+        <div style="font-size: 13px; color: var(--ink-secondary); margin-bottom: 12px;" id="inviteHeroSub">Earn <b>75 UTYA</b> per active referral</div>
+
+        <div id="inviteConditionBox" style="background: var(--surface-2); border: 1px solid var(--border-subtle); padding: 12px; border-radius: 12px; font-size: 12px; text-align: left; color: var(--ink-secondary); line-height: 1.5;">
+          Реферал засчитывается после того, как друг:<br>
+          ② Сделает первый клейм майнинга
+        </div>
+
+        <div class="invite-buttons">
+          <button class="btn-primary" style="padding: 12px; font-size: 13px;" id="copyLinkBtn" onclick="copyRefLink()">Copy Link</button>
+          <button class="btn-secondary" style="padding: 12px; font-size: 13px;" id="shareLinkBtn" onclick="shareRefLink()">Share</button>
+        </div>
+      </div>
+
+      <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 11px; color: var(--ink-secondary);" id="refEarnedLabel">EARNED FROM REFERRALS</div>
+          <div style="font-size: 24px; font-weight: 800; color: var(--ink-primary); margin-top: 2px;">
+            <span id="refEarnedAmount">0</span> <span style="font-size: 13px; color: var(--ink-secondary);">UTYA</span>
+          </div>
+        </div>
+        <div style="font-size: 14px; font-weight: 800; color: var(--ink-secondary);">UTYA</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="card" style="text-align: center; margin-bottom: 0;">
+          <div style="font-size: 28px; font-weight: 800; color: var(--ink-primary);" id="activeRefsCount">0</div>
+          <div style="font-size: 11px; color: var(--ink-secondary);" id="activeRefsLabel">ACTIVE</div>
+        </div>
+        <div class="card" style="text-align: center; margin-bottom: 0;">
+          <div style="font-size: 28px; font-weight: 800; color: var(--ink-muted);" id="inactiveRefsCount">0</div>
+          <div style="font-size: 11px; color: var(--ink-secondary);" id="inactiveRefsLabel">INACTIVE</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px;">
+        <div class="section-title" style="margin-top: 0;" id="milestonesTitle">Milestones</div>
+
+        <div class="milestone-item">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700;">
+            <span id="milestone50Label">50 Referrals (0/50)</span>
+            <span style="color: var(--ink-primary);">+1000 UTYA</span>
+          </div>
+          <div class="milestone-bar"><div class="milestone-fill" id="milestone50Bar" style="width: 0%;"></div></div>
+        </div>
+
+        <div class="milestone-item">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700;">
+            <span id="milestone100Label">100 Referrals (0/100)</span>
+            <span style="color: var(--ink-primary);">+2500 UTYA</span>
+          </div>
+          <div class="milestone-bar"><div class="milestone-fill" id="milestone100Bar" style="width: 0%;"></div></div>
+        </div>
+
+        <div class="milestone-item">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700;">
+            <span id="milestone500Label">500 Referrals (0/500)</span>
+            <span style="color: var(--ink-primary);">+3500 UTYA</span>
+          </div>
+          <div class="milestone-bar"><div class="milestone-fill" id="milestone500Bar" style="width: 0%;"></div></div>
+        </div>
+
+        <div class="milestone-item">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 700;">
+            <span id="milestone1000Label">1000 Referrals (0/1000)</span>
+            <span style="color: var(--ink-primary);">+5000 UTYA</span>
+          </div>
+          <div class="milestone-bar"><div class="milestone-fill" id="milestone1000Bar" style="width: 0%;"></div></div>
+        </div>
+      </div>
+
+      <div class="card" id="invitedListCard" style="margin-bottom: 0;">
+        <div class="section-title" style="margin-top: 0;" id="invitedListTitle">Приглашённые рефералы</div>
+        <div id="invitedReferralsList">
+          <div class="empty-history">Приглашённых рефералов пока нет</div>
+        </div>
+      </div>
+
+      <div class="support-footer-wrap">
+        <button class="support-btn" type="button" onclick="openSupportChat()">
+          <svg width="16" height="16" aria-hidden="true"><use href="#tg-plane-icon"/></svg>
+          <span class="support-btn-label">Поддержка</span>
+        </button>
+        <div class="total-users-pill">
+          <svg class="headset-metric-icon" aria-hidden="true"><use href="#support-headset-icon"/></svg>
+          <span class="total-users-count">...</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-wallet" class="tab-view">
+      <div class="card">
+        <div class="user-info" style="margin-bottom: 14px;">
+          <div class="avatar-box">
+            <img class="avatar-photo" id="walletAvatarPhoto" alt="Avatar">
+            <span class="avatar-fallback" id="walletAvatarFallback">
+              <svg width="20" height="20"><use href="#utya-duck"/></svg>
+            </span>
+          </div>
+          <div style="min-width: 0;">
+            <div class="user-name" id="walletUserName">Crypto</div>
+            <div class="user-handle" id="walletUserHandle">@username</div>
+          </div>
+        </div>
+
+        <div class="stats-grid" style="margin-bottom: 0;">
+          <div class="stat-box">
+            <div class="stat-label" id="totalWithdrawnLabel">TOTAL WITHDRAWN</div>
+            <div class="stat-val" id="totalWithdrawn">0 UTYA</div>
+          </div>
+          <div class="stat-box" style="border: 1px solid var(--border-strong);">
+            <div class="stat-label" id="availableWithdrawLabel">AVAILABLE TO WITHDRAW</div>
+            <div class="stat-val" style="color: var(--ink-primary);"><span id="walletAvailable">0</span> UTYA</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top: 0;" id="withdrawSectionTitle">Withdraw</div>
+
+        <div class="input-group">
+          <input type="number" class="withdraw-input" id="withdrawInput" placeholder="0" min="2000">
+          <button class="btn-small max-btn" id="maxWithdrawBtn" type="button" onclick="setMaxWithdraw()">MAX</button>
+        </div>
+
+        <div style="font-size: 12px; color: var(--ink-secondary); margin-bottom: 14px;" id="minWithdrawHint">Минимум: 2000 UTYA</div>
+
+        <div class="contract-row" style="margin-bottom: 14px;">
+          <span class="contract-addr-text" id="walletAddressFull">Кошелек не подключен</span>
+          <button class="btn-small" id="walletActionBtn" onclick="connectWallet()">Connect</button>
+        </div>
+
+        <button class="btn-primary" id="withdrawSubmitBtn" onclick="submitWithdraw()">WITHDRAW</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="margin-top: 0;" id="withdrawHistoryTitle">Withdrawal History</div>
+        <div id="withdrawHistoryList">
+          <div class="empty-history">Заявок на вывод пока нет</div>
+        </div>
+      </div>
+
+      <div class="support-footer-wrap">
+        <button class="support-btn" type="button" onclick="openSupportChat()">
+          <svg width="16" height="16" aria-hidden="true"><use href="#tg-plane-icon"/></svg>
+          <span class="support-btn-label">Поддержка</span>
+        </button>
+        <div class="total-users-pill">
+          <svg class="headset-metric-icon" aria-hidden="true"><use href="#support-headset-icon"/></svg>
+          <span class="total-users-count">...</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="pay-modal" id="boostPayModal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+    <div class="pay-sheet">
+      <div class="pay-title" id="payModalTitle">Оплата буста</div>
+      <div class="pay-sub" id="payModalSub">
+        Буст активируется только после подтверждения оплаты.
+      </div>
+
+      <div class="pay-box">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-secondary);" id="payAmountLabel">К оплате:</span>
+          <strong id="payModalAmount" style="color:var(--ink-primary);">3 TON</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
+          <span style="color:var(--ink-secondary);" id="payMultLabel">Множитель:</span>
+          <strong id="payModalMult" style="color:var(--ink-primary);">3x</strong>
+        </div>
+      </div>
+
+      <div class="pay-actions">
+        <button class="btn-primary" id="confirmTonPayBtn" type="button" onclick="executeTonBoostPayment()">
+          Оплатить через TON Connect
+        </button>
+        <button class="pay-cancel-btn" id="payCancelBtn" type="button" onclick="closePaymentPage()">
+          Отмена
+        </button>
+      </div>
+
+      <div class="pay-log" id="payModalStatus"></div>
+    </div>
+  </div>
+
+  <div class="pay-modal" id="withdrawPayModal" role="dialog" aria-modal="true" aria-labelledby="withdrawPayTitle">
+    <div class="pay-sheet">
+      <div class="pay-title" id="withdrawPayTitle">Оплата комиссии вывода</div>
+      <div class="pay-sub" id="withdrawPaySub">
+        Оплатите 2 TON для создания заявки на вывод. Заявка создаётся только после подтверждения оплаты.
+      </div>
+
+      <div class="pay-box">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-secondary);" id="withdrawPayAmountLabel">К оплате:</span>
+          <strong id="withdrawPayAmount" style="color:var(--ink-primary);">2 TON</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
+          <span style="color:var(--ink-secondary);" id="withdrawPaySumLabel">Сумма вывода:</span>
+          <strong id="withdrawPaySum" style="color:var(--ink-primary);">2 000 UTYA</strong>
+        </div>
+      </div>
+
+      <div class="pay-actions">
+        <button class="btn-primary" id="confirmWithdrawTonPayBtn" type="button" onclick="executeTonWithdrawPayment()">
+          Оплатить 2 TON
+        </button>
+        <button class="pay-cancel-btn" id="withdrawPayCancelBtn" type="button" onclick="closeWithdrawPaymentModal()">
+          Отмена
+        </button>
+      </div>
+
+      <div class="pay-log" id="withdrawPayStatus"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="nav-item active" data-tab="home" onclick="switchTab('home', this)">
+      <div class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"/>
+          <path d="M5 9.5V20h14V9.5"/>
+          <path d="M9.5 20v-6h5v6"/>
+        </svg>
+      </div>
+      <div id="navHomeLabel">Главная</div>
+    </div>
+    <div class="nav-item" data-tab="earn" onclick="switchTab('earn', this)">
+      <div class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1"/>
+          <path d="M12 8v13"/>
+          <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+          <path d="M12 8c-1.5 0-4-1-4-3a2 2 0 0 1 4 0c0 2-2.5 3-4 3z"/>
+          <path d="M12 8c1.5 0 4-1 4-3a2 2 0 0 0-4 0c0 2 2.5 3 4 3z"/>
+        </svg>
+      </div>
+      <div id="navEarnLabel">Задания</div>
+    </div>
+    <div class="nav-item" data-tab="bonus" onclick="switchTab('bonus', this)">
+      <div class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+      </div>
+      <div id="navBonusLabel">Бонус</div>
+    </div>
+    <div class="nav-item" data-tab="invite" onclick="switchTab('invite', this)">
+      <div class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+      <div id="navInviteLabel">Друзья</div>
+    </div>
+    <div class="nav-item" data-tab="wallet" onclick="switchTab('wallet', this)">
+      <div class="nav-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+        </svg>
+      </div>
+      <div id="navWalletLabel">Кошелёк</div>
+    </div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const TOKEN_CONTRACT_ADDRESS = 'EQBaCgUwOoc6gHCNln_oJzb0mVs79YG7wYoavh-o1ItaneLA';
+    const INVITE_PREVIEW_IMAGE = 'https://malabrat327-cmd.github.io/utya-ton-mine/1796191153925.jpg';
+    const BOT_USERNAME = 'UtyaTonMineBot';
+    const MINI_APP_SHORT_NAME = 'utyaton';
+    const SUPPORT_USERNAME = 'utyasuport';
+    const SUPPORT_URL = `https://t.me/${SUPPORT_USERNAME}`;
+    const BASE_REWARD = 10;
+    const CYCLE_SECONDS = 3 * 60 * 60;
+    const RECEIVER_TON_ADDRESS = 'UQCt4lue_6eXuVPQyOcrxWNQK-WMN_aFN-zk1uN4Af_V2LJX';
+    const WITHDRAW_FEE_TON = 2;
+    const MIN_WITHDRAW_UTYA = 2000;
+    const REFERRAL_REWARD_UTYA = 75;
+    const FIREBASE_DB_URL = 'https://utya-ton-mine-default-rtdb.europe-west1.firebasedatabase.app';
+    const ADS_DISABLED = true;
+    const CHECKIN_MAX_DAYS = 30;
+    const CHECKIN_STEP_UTYA = 5;
+    const CHECKIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    const CLAIM_STREAK_TARGET = 3;
+    const CLAIM_STREAK_REWARD = 50;
+    const WALLET_CONNECT_REWARD = 50;
+    const BONUS_CELLS_COUNT = 50;
+    const BONUS_ATTEMPT_COOLDOWN_MS = 30 * 60 * 1000;
+    const BONUS_MISSED_EXPIRE_MS = 2 * 60 * 60 * 1000;
+    const STORAGE_KEY = 'utya_ton_mine_state_v8';
+    const TOTAL_USERS_CACHE_KEY = 'utya_total_users_cache_v2';
+    const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+    const LANG_KEY = 'utya_lang_v1';
+
+    let firebaseReferralSummary = {
+      active: 0,
+      inactive: 0,
+      earned: 0
+    };
+
+    let firebaseReferralList = [];
+    let totalAppUsersCount = (() => {
+      try {
+        const cached = Number(localStorage.getItem(TOTAL_USERS_CACHE_KEY) || 0);
+        return Number.isFinite(cached) && cached > 0 ? cached : null;
+      } catch (e) {
+        return null;
+      }
+    })();
+
+    function sanitizeFirebaseKey(rawKey) {
+      return String(rawKey || '').replace(/[.#$/[\]]/g, '_').trim();
+    }
+
+    function getFirebaseBaseUrl() {
+      const clean = String(FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+      if (!clean || clean.includes('YOUR-NEW-PROJECT-ID')) return '';
+      return clean;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getLocalDayKey(ts = Date.now()) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function renderTotalUsersUI() {
+      const formatted = typeof totalAppUsersCount === 'number' && totalAppUsersCount > 0
+        ? totalAppUsersCount.toLocaleString(currentLang === 'en' ? 'en-US' : 'ru-RU')
+        : '...';
+      document.querySelectorAll('.total-users-count').forEach(el => {
+        el.innerText = formatted;
+      });
+    }
+
+    async function registerAndSyncTotalUsers(tgUser) {
+      const baseUrl = getFirebaseBaseUrl();
+      const myKey = sanitizeFirebaseKey(tgUser?.id);
+      if (!baseUrl) return;
+
+      try {
+        const now = Date.now();
+
+        if (myKey) {
+          const userUrl = `${baseUrl}/utya_users/${encodeURIComponent(myKey)}.json`;
+          await fetch(userUrl, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: String(tgUser?.id || myKey),
+              username: tgUser?.username || '',
+              name: [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ') || 'Player',
+              lastSeenAt: now
+            })
+          });
+        }
+
+        const [usersRes, refsRes] = await Promise.all([
+          fetch(`${baseUrl}/utya_users.json`, { cache: 'no-store' }),
+          fetch(`${baseUrl}/utya_referrals.json`, { cache: 'no-store' })
+        ]);
+
+        const activeUserIds = new Set();
+        const cutoffTime = now - ACTIVE_WINDOW_MS;
+
+        if (myKey) activeUserIds.add(myKey);
+
+        const usersData = usersRes.ok ? await usersRes.json() : null;
+        if (usersData && typeof usersData === 'object') {
+          Object.entries(usersData).forEach(([uid, userObj]) => {
+            if (!uid) return;
+            const lastSeen = Number(userObj?.lastSeenAt || 0);
+            if (lastSeen >= cutoffTime) {
+              activeUserIds.add(String(uid));
+            }
+          });
+        }
+
+        const refsData = refsRes.ok ? await refsRes.json() : null;
+        if (refsData && typeof refsData === 'object') {
+          Object.values(refsData).forEach(guests => {
+            if (!guests || typeof guests !== 'object') return;
+            Object.entries(guests).forEach(([guestId, guestObj]) => {
+              if (!guestId || !guestObj || typeof guestObj !== 'object') return;
+              const isActivated = Boolean(guestObj.active);
+              const lastActivity = Math.max(
+                Number(guestObj.activatedAt || 0),
+                Number(guestObj.joinedAt || 0)
+              );
+              if (isActivated || lastActivity >= cutoffTime) {
+                activeUserIds.add(String(guestId));
+              }
+            });
+          });
+        }
+
+        if (activeUserIds.size > 0) {
+          totalAppUsersCount = activeUserIds.size;
+          try {
+            localStorage.setItem(TOTAL_USERS_CACHE_KEY, String(totalAppUsersCount));
+          } catch (e) {}
+          renderTotalUsersUI();
+
+          fetch(`${baseUrl}/utya_stats/active_users.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              count: totalAppUsersCount,
+              updatedAt: now
+            })
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function openSupportChat() {
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(SUPPORT_URL);
+      } else if (tg && typeof tg.openLink === 'function') {
+        tg.openLink(SUPPORT_URL);
+      } else {
+        window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function initBlurrySnow() {
+      const layer = document.getElementById('snowLayer');
+      if (!layer || layer.childElementCount > 0) return;
+
+      const flakesCount = 26;
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < flakesCount; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'snowflake';
+
+        const size = 5 + ((i * 7) % 13);
+        const left = ((i * 37 + 11) % 98);
+        const duration = 9 + ((i * 5) % 9);
+        const delay = -((i * 2.3) % 12).toFixed(1);
+        const blur = (2.2 + ((i * 3) % 4) * 1.1).toFixed(1);
+        const opacity = (0.18 + ((i * 7) % 5) * 0.06).toFixed(2);
+        const drift = (i % 2 === 0 ? 1 : -1) * (10 + ((i * 6) % 18));
+
+        flake.style.width = `${size}px`;
+        flake.style.height = `${size}px`;
+        flake.style.left = `${left}%`;
+        flake.style.setProperty('--flake-duration', `${duration}s`);
+        flake.style.setProperty('--flake-delay', `${delay}s`);
+        flake.style.setProperty('--flake-blur', `${blur}px`);
+        flake.style.setProperty('--flake-opacity', opacity);
+        flake.style.setProperty('--flake-drift', `${drift}px`);
+
+        frag.appendChild(flake);
+      }
+
+      layer.appendChild(frag);
+    }
+
+    function triggerBarrelDuckDrop() {
+      const timerState = syncMiningTimer();
+      if (timerState.ready) return;
+
+      const homeTab = document.getElementById('tab-home');
+      if (homeTab && !homeTab.classList.contains('active')) return;
+
+      const duck = document.getElementById('droppingDuck');
+      const barrel = document.getElementById('barrelBox');
+      if (!duck || !barrel) return;
+
+      duck.classList.remove('drop-now');
+      void duck.offsetWidth;
+      duck.classList.add('drop-now');
+
+      setTimeout(() => {
+        if (!barrel) return;
+        barrel.classList.remove('is-shaking');
+        void barrel.offsetWidth;
+        barrel.classList.add('is-shaking');
+      }, 480);
+    }
+
+    function flyDuckFlockToBalance() {
+      const layer = document.getElementById('flockFlightLayer');
+      const barrelEl = document.getElementById('barrelVisual');
+      const targetEl = document.getElementById('headerBalanceWrap') || document.getElementById('headerBalanceTarget');
+      if (!layer || !barrelEl || !targetEl) return;
+
+      const startRect = barrelEl.getBoundingClientRect();
+      const endRect = targetEl.getBoundingClientRect();
+
+      const startX = startRect.left + startRect.width * 0.5;
+      const startY = startRect.top + startRect.height * 0.36;
+      const endX = endRect.left + endRect.width * 0.55;
+      const endY = endRect.top + endRect.height * 0.5;
+
+      const flockSize = 7;
+      for (let i = 0; i < flockSize; i++) {
+        const bird = document.createElement('div');
+        bird.className = 'flying-duck';
+        bird.innerHTML = '<svg width="24" height="24"><use href="#utya-duck"/></svg>';
+
+        const spreadX = (i - (flockSize - 1) / 2) * 14;
+        const spreadY = ((i % 3) - 1) * 9;
+        const originX = startX + spreadX;
+        const originY = startY + spreadY;
+
+        const ctrlX = (originX + endX) * 0.5 - (28 + i * 7);
+        const ctrlY = Math.min(originY, endY) - (36 + (i % 3) * 18);
+
+        const delay = i * 55;
+        const duration = 660 + (i % 3) * 50;
+
+        bird.style.left = `${originX}px`;
+        bird.style.top = `${originY}px`;
+        bird.style.opacity = '0';
+        layer.appendChild(bird);
+
+        const startTime = performance.now() + delay;
+
+        function animateBird(now) {
+          if (now < startTime) {
+            requestAnimationFrame(animateBird);
+            return;
+          }
+          const tProg = Math.min(1, (now - startTime) / duration);
+          const ease = 1 - Math.pow(1 - tProg, 2.2);
+          const inv = 1 - ease;
+
+          const curX = inv * inv * originX + 2 * inv * ease * ctrlX + ease * ease * endX;
+          const curY = inv * inv * originY + 2 * inv * ease * ctrlY + ease * ease * endY;
+
+          const scale = 0.72 + Math.sin(tProg * Math.PI) * 0.42 - tProg * 0.25;
+          const tilt = -12 + Math.sin(tProg * Math.PI * 3 + i) * 10;
+          const alpha = tProg < 0.12
+            ? tProg / 0.12
+            : (tProg > 0.85 ? (1 - tProg) / 0.15 : 1);
+
+          bird.style.transform = `translate3d(${curX - originX}px, ${curY - originY}px, 0) scale(${scale.toFixed(2)}) rotate(${tilt.toFixed(1)}deg)`;
+          bird.style.opacity = String(Math.max(0, Math.min(1, alpha)));
+
+          if (tProg < 1) {
+            requestAnimationFrame(animateBird);
+          } else {
+            bird.remove();
+            if (i === flockSize - 1) {
+              const balEl = document.getElementById('headerBalanceWrap');
+              if (balEl) {
+                balEl.classList.remove('balance-pop');
+                void balEl.offsetWidth;
+                balEl.classList.add('balance-pop');
+              }
+            }
+          }
+        }
+
+        requestAnimationFrame(animateBird);
+      }
+    }
+
+    function getCheckinDayReward(day) {
+      return Math.max(1, Math.min(CHECKIN_MAX_DAYS, Number(day || 1))) * CHECKIN_STEP_UTYA;
+    }
+
+    function crc16Ccitt(bytes) {
+      let crc = 0x0000;
+      for (let i = 0; i < bytes.length; i++) {
+        crc ^= bytes[i] << 8;
+        for (let b = 0; b < 8; b++) {
+          if (crc & 0x8000) {
+            crc = ((crc << 1) ^ 0x1021) & 0xffff;
+          } else {
+            crc = (crc << 1) & 0xffff;
+          }
+        }
+      }
+      return crc;
+    }
+
+    function toUserFriendlyTonAddress(address, bounceable = false) {
+      if (!address || typeof address !== 'string') return '';
+      const trimmed = address.trim();
+      if (/^(EQ|UQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(trimmed)) {
+        return trimmed;
+      }
+      const match = trimmed.match(/^(-?\d+):([0-9a-fA-F]{64})$/);
+      if (!match) return trimmed;
+
+      const wc = Number(match[1]);
+      if (wc !== 0 && wc !== -1) return trimmed;
+
+      const hex = match[2];
+      const payload = new Uint8Array(36);
+      payload[0] = bounceable ? 0x11 : 0x51;
+      payload[1] = wc === -1 ? 0xff : 0x00;
+      for (let i = 0; i < 32; i++) {
+        payload[2 + i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      }
+      const crc = crc16Ccitt(payload.subarray(0, 34));
+      payload[34] = (crc >> 8) & 0xff;
+      payload[35] = crc & 0xff;
+
+      let binary = '';
+      for (let i = 0; i < payload.length; i++) {
+        binary += String.fromCharCode(payload[i]);
+      }
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function formatFriendlyShort(address) {
+      const friendly = toUserFriendlyTonAddress(address, false);
+      if (!friendly) return '';
+      if (friendly.length <= 12) return friendly;
+      return `${friendly.slice(0, 5)}...${friendly.slice(-4)}`;
+    }
+
+    const TRANSLATIONS = {
+      ru: {
+        htmlLang: 'ru',
+        toggleBtn: 'EN',
+        brandStripTag: 'UTYA TON MINE',
+        brandStripMeta: 'ЦИКЛЫ 3Ч • БУСТЫ TON',
+        topBoostBadge: 'БУСТ ДО 50×',
+        hourlySuffix: '/ч',
+        connectWallet: 'Подключить TON',
+        disconnectWallet: 'Отключить',
+        connectAction: 'Подключить',
+        walletNotConnected: 'Кошелёк не подключён',
+        minedLabel: 'ДОБЫТО',
+        readyText: 'ГОТОВО',
+        claimPrefix: 'ЗАБРАТЬ',
+        mcapLabel: 'КАПИТАЛИЗАЦИЯ',
+        fdvLabel: 'FDV',
+        liqLabel: 'ЛИКВИДНОСТЬ',
+        volLabel: 'ОБЪЁМ 24Ч',
+        dexBtnLabel: 'DEX',
+        copyBtn: 'КОПИРОВАТЬ',
+        contractCopied: 'Адрес монеты скопирован',
+        boostSectionTitle: 'УСКОРЕНИЕ МАЙНИНГА',
+        boostNoticeHtml: '<b>7-дневные тарифы</b> — увеличивают мощность и награду за клейм только после оплаты в TON',
+        hashPowerLabel: 'МОЩНОСТЬ',
+        perClaimLabel: 'За клейм:',
+        dailyLabel: 'В день (8×):',
+        days7Label: '7 дней:',
+        claimStreakTitle: 'Серия клеймов подряд',
+        claimStreakSub: (cur, target) => `${target} клеймов подряд • ${cur}/${target}`,
+        claimStreakClaimBtn: (reward) => `ЗАБРАТЬ +${reward}`,
+        claimStreakLockedBtn: (cur, target) => `${cur}/${target}`,
+        walletConnectTaskTitle: 'Подключение TON-кошелька',
+        walletConnectTaskSubConnected: 'Кошелёк подключён — награда доступна',
+        walletConnectTaskSubPending: 'Подключите TON-кошелёк, чтобы разблокировать награду',
+        walletConnectTaskSubDone: 'Награда за подключение кошелька получена',
+        walletConnectClaimBtn: (reward) => `ЗАБРАТЬ +${reward}`,
+        toastWalletReward: (reward) => `+${reward} UTYA за подключение кошелька!`,
+        checkinTitle: 'Ежедневный вход (30 дней)',
+        streakSuffix: 'дн. серия • +5 UTYA/день',
+        collapseTo5Btn: '5 ДНЕЙ',
+        expandTo30Btn: 'ВСЕ 30',
+        dayShortPrefix: 'Д',
+        currentDayTag: 'СЕЙЧАС',
+        checkinNextReward: (day, reward) => `Сегодня — День ${day}/30: +${reward} UTYA`,
+        checkinTodayDone: (day) => `День ${day}/30 выполнен • Пройдено: ${day}`,
+        checkinCompletedAll: 'Цикл 30/30 дней выполнен',
+        checkinBtn: (reward) => `ОТМЕТИТЬСЯ (+${reward})`,
+        claimedBtn: 'ПОЛУЧЕНО',
+        boostPurchasesTitle: 'Задания за покупку буста',
+        buyBoost1Title: '1-й купленный буст',
+        buyBoost2Title: '2-й купленный буст',
+        buyBoost3Title: '3-й купленный буст',
+        buyBoost4Title: '4-й купленный буст',
+        buyBoost5Title: '5-й купленный буст',
+        lockedBtn: 'ЗАКРЫТО',
+        doneBtn: 'ВЫПОЛНЕНО',
+        claimBonusPrefix: 'ЗАБРАТЬ',
+        inviteHeroTitleHtml: 'Зови друзей,<br>делись UTYA',
+        inviteHeroSubHtml: '<b>75 UTYA</b> за каждого активного друга',
+        inviteConditionHtml: 'Реферал засчитывается после того, как друг:<br>② Сделает первый клейм майнинга (+75 UTYA пригласившему)',
+        copyLinkBtn: 'Копировать',
+        shareLinkBtn: 'Поделиться',
+        refEarnedLabel: 'ЗАРАБОТАНО С РЕФЕРАЛОВ',
+        activeRefsLabel: 'АКТИВНЫЕ',
+        inactiveRefsLabel: 'НЕАКТИВНЫЕ',
+        milestonesTitle: 'Цели',
+        referralsWord: 'Рефералов',
+        invitedListTitle: 'Приглашённые рефералы',
+        emptyReferrals: 'Приглашённых рефералов пока нет',
+        refStatusActive: 'АКТИВЕН',
+        refStatusInactive: 'НЕАКТИВЕН',
+        refNoUsername: 'без юзернейма',
+        refIdPrefix: 'ID:',
+        supportBtnLabel: 'Поддержка',
+        totalWithdrawnLabel: 'ВСЕГО ВЫВЕДЕНО',
+        availableWithdrawLabel: 'ДОСТУПНО К ВЫВОДУ',
+        withdrawSectionTitle: 'Вывод',
+        maxBtn: 'МАКС',
+        minWithdrawHint: 'Минимум: 2000 UTYA',
+        withdrawSubmitBtn: 'ВЫВЕСТИ',
+        withdrawHistoryTitle: 'История выводов',
+        emptyHistory: 'Заявок на вывод пока нет',
+        statusPending: 'НА ПРОВЕРКЕ',
+        navHome: 'Главная',
+        navEarn: 'Задания',
+        navBonus: 'Бонус',
+        navInvite: 'Друзья',
+        navWallet: 'Кошелёк',
+        bonusTabTitle: 'Бонусное поле',
+        bonusTabSubtitle: '50 ячеек (5 в ряд). Попытка каждые 30 мин. Пропуск 2 ч или новый день — сброс и перемешивание.',
+        bonusAttemptLabel: 'ПОПЫТКА',
+        bonusNextAttemptLabel: 'До попытки (30м)',
+        bonusExpireResetLabel: 'Сброс при пропуске (2ч)',
+        bonusAvailableNow: 'ДОСТУПНА',
+        bonusActiveBoostPrefix: 'Активен буст 3x',
+        legendGrandLabel: 'Главный приз (1):',
+        legendGrandVal: '3x • 9ч (3 цикла)',
+        legendHourBoostLabel: 'Буст 3x • 1ч (2):',
+        legendHourBoostVal: '3x • 1ч',
+        legend50CoinsLabel: '50 монет (1):',
+        legend20CoinsLabel: '20 монет (3):',
+        legend10CoinsLabel: '10 монет (5):',
+        legend5CoinsLabel: '5 монет (10):',
+        legendBombLabel: 'Остальные ячейки (28):',
+        legendBombVal: 'Бомба',
+        bonusCellBombShort: 'БОМБА',
+        bonusCellBoost1hShort: '3x • 1Ч',
+        bonusCellBoost9hShort: '3x • 9Ч',
+        toastBonusNoAttempt: 'Попытка восстанавливается каждые 30 минут',
+        toastBonusAlreadyOpened: 'Эта ячейка уже открыта',
+        toastBonusBomb: 'Бомба! В этой ячейке награды нет.',
+        toastBonusCoins: (coins) => `Найдено +${coins} UTYA!`,
+        toastBonusBoost1h: 'Активирован буст 3x на 1 час!',
+        toastBonusBoost9h: 'Главный приз! Активирован буст 3x на 9 часов (3 цикла)!',
+        toastBonusReshuffledMissed: 'Попытка была пропущена 2 часа — поле обновлено и перемешано!',
+        toastBonusReshuffledNewDay: 'Новый день — бонусное поле обновлено и перемешано!',
+        toastBonusBoostExpired: 'Временный буст 3x завершился',
+        payModalTitlePrefix: 'Оплата буста',
+        payModalSub: (tonPrice, mult) => `Подтвердите перевод ${tonPrice} TON. Буст ${mult}x активируется только после подтверждения оплаты.`,
+        payAmountLabel: 'К оплате:',
+        payMultLabel: 'Множитель:',
+        confirmTonPayBtn: 'Оплатить через TON Connect',
+        payCancelBtn: 'Отмена',
+        payWaitingStatus: 'Ожидание оплаты. Без подтверждения перевода буст не включится.',
+        payUnavailableStatus: 'TON Connect недоступен. Откройте приложение в Telegram.',
+        payConnectingStatus: 'Подключение кошелька...',
+        payNoWalletStatus: 'Кошелёк не подключён. Оплата не прошла, буст не активирован.',
+        payConfirmStatus: (tonPrice) => `Подтвердите перевод ${tonPrice} TON в кошельке...`,
+        paySuccessStatus: (name, mult) => `Оплата подтверждена! Буст ${name} (${mult}x) активирован.`,
+        payCancelledStatus: 'Платёж отменён или не прошёл. Буст остался неактивным.',
+        withdrawPayTitle: 'Оплата комиссии вывода',
+        withdrawPaySub: (feeTon) => `Оплатите ${feeTon} TON для создания заявки на вывод. Заявка создаётся только после подтверждения оплаты.`,
+        withdrawPayAmountLabel: 'К оплате:',
+        withdrawPaySumLabel: 'Сумма вывода:',
+        confirmWithdrawTonPayBtn: (feeTon) => `Оплатить ${feeTon} TON`,
+        withdrawWaitingStatus: (feeTon) => `Ожидание оплаты ${feeTon} TON. Заявка создастся только после подтверждения перевода.`,
+        withdrawNoWalletStatus: 'Кошелёк не подключён. Оплата не прошла, заявка не создана.',
+        withdrawSuccessStatus: 'Оплата подтверждена! Заявка на вывод создана.',
+        withdrawCancelledStatus: 'Платёж отменён или не прошёл. Заявка на вывод не создана.',
+        toastClaimed: (reward) => `+${reward} UTYA зачислено! Новый отсчёт 3ч запущен.`,
+        toastClaimStreakReward: (reward) => `+${reward} UTYA за серию из 3 клеймов подряд!`,
+        toastBoostActivated: (name, mult) => `Буст ${name} (${mult}x) активирован!`,
+        toastCheckin: (day, reward) => `+${reward} UTYA за ${day}-й день чекина!`,
+        toastBonus: (bonus) => `+${bonus} UTYA бонус за покупку буста!`,
+        toastMinWithdraw: 'Минимальная сумма вывода — 2000 UTYA',
+        toastNoFunds: 'Недостаточно UTYA на балансе',
+        toastWithdrawCreated: 'Заявка на вывод создана!',
+        toastRefCopied: 'Реферальная ссылка скопирована!',
+        toastShareText: 'Майни UTYA вместе со мной в Telegram!',
+        toastMarketUpdated: 'Цена монеты обновлена',
+        toastMarketNoPool: 'Пул для монеты пока не найден на DEX',
+        toastMarketError: 'Не удалось обновить цену монеты',
+        toastOpenInTg: 'Откройте приложение внутри Telegram для подключения TON',
+        toastLangSwitched: 'Язык переключён на русский',
+        toastReferrerBonusAdded: (bonus) => `+${bonus} UTYA начислено за реферала!`
+      },
+      en: {
+        htmlLang: 'en',
+        toggleBtn: 'RU',
+        brandStripTag: 'UTYA TON MINE',
+        brandStripMeta: '3H CYCLES • TON BOOSTS',
+        topBoostBadge: 'BOOST UP TO 50×',
+        hourlySuffix: '/h',
+        connectWallet: 'Connect TON',
+        disconnectWallet: 'Disconnect',
+        connectAction: 'Connect',
+        walletNotConnected: 'Wallet not connected',
+        minedLabel: 'MINED',
+        readyText: 'READY',
+        claimPrefix: 'CLAIM',
+        mcapLabel: 'MARKET CAP',
+        fdvLabel: 'FDV',
+        liqLabel: 'LIQUIDITY',
+        volLabel: 'VOL 24H',
+        dexBtnLabel: 'DEX',
+        copyBtn: 'COPY',
+        contractCopied: 'Token address copied',
+        boostSectionTitle: 'BOOST YOUR MINING',
+        boostNoticeHtml: '<b>7-day plans</b> — boost hash power and claim rewards only after TON payment confirmation',
+        hashPowerLabel: 'HASH POWER',
+        perClaimLabel: 'Per claim:',
+        dailyLabel: 'Daily (8×):',
+        days7Label: '7 days:',
+        claimStreakTitle: 'Claim Streak',
+        claimStreakSub: (cur, target) => `${target} claims in a row • ${cur}/${target}`,
+        claimStreakClaimBtn: (reward) => `CLAIM +${reward}`,
+        claimStreakLockedBtn: (cur, target) => `${cur}/${target}`,
+        walletConnectTaskTitle: 'Connect TON Wallet',
+        walletConnectTaskSubConnected: 'Wallet connected — reward ready',
+        walletConnectTaskSubPending: 'Connect your TON wallet to unlock the reward',
+        walletConnectTaskSubDone: 'Wallet connection reward claimed',
+        walletConnectClaimBtn: (reward) => `CLAIM +${reward}`,
+        toastWalletReward: (reward) => `+${reward} UTYA for connecting your wallet!`,
+        checkinTitle: 'Daily Check-in (30 Days)',
+        streakSuffix: 'day streak • +5 UTYA/day',
+        collapseTo5Btn: '5 DAYS',
+        expandTo30Btn: 'ALL 30',
+        dayShortPrefix: 'D',
+        currentDayTag: 'NOW',
+        checkinNextReward: (day, reward) => `Current — Day ${day}/30: +${reward} UTYA`,
+        checkinTodayDone: (day) => `Day ${day}/30 claimed • Completed: ${day}`,
+        checkinCompletedAll: 'All 30/30 days completed',
+        checkinBtn: (reward) => `CHECK IN (+${reward})`,
+        claimedBtn: 'CLAIMED',
+        boostPurchasesTitle: 'Boost Purchase Tasks',
+        buyBoost1Title: '1st Boost Purchased',
+        buyBoost2Title: '2nd Boost Purchased',
+        buyBoost3Title: '3rd Boost Purchased',
+        buyBoost4Title: '4th Boost Purchased',
+        buyBoost5Title: '5th Boost Purchased',
+        lockedBtn: 'LOCKED',
+        doneBtn: 'DONE',
+        claimBonusPrefix: 'CLAIM',
+        inviteHeroTitleHtml: 'Invite Friends,<br>Share UTYA',
+        inviteHeroSubHtml: '<b>75 UTYA</b> per active referral',
+        inviteConditionHtml: 'A referral counts once your friend:<br>② Completes their first mining claim (+75 UTYA to inviter)',
+        copyLinkBtn: 'Copy Link',
+        shareLinkBtn: 'Share',
+        refEarnedLabel: 'EARNED FROM REFERRALS',
+        activeRefsLabel: 'ACTIVE',
+        inactiveRefsLabel: 'INACTIVE',
+        milestonesTitle: 'Milestones',
+        referralsWord: 'Referrals',
+        invitedListTitle: 'Invited Referrals',
+        emptyReferrals: 'No invited referrals yet',
+        refStatusActive: 'ACTIVE',
+        refStatusInactive: 'INACTIVE',
+        refNoUsername: 'no username',
+        refIdPrefix: 'ID:',
+        supportBtnLabel: 'Support',
+        totalWithdrawnLabel: 'TOTAL WITHDRAWN',
+        availableWithdrawLabel: 'AVAILABLE TO WITHDRAW',
+        withdrawSectionTitle: 'Withdraw',
+        maxBtn: 'MAX',
+        minWithdrawHint: 'Minimum: 2000 UTYA',
+        withdrawSubmitBtn: 'WITHDRAW',
+        withdrawHistoryTitle: 'Withdrawal History',
+        emptyHistory: 'No withdrawal requests yet',
+        statusPending: 'PENDING',
+        navHome: 'Home',
+        navEarn: 'Earn',
+        navBonus: 'Bonus',
+        navInvite: 'Invite',
+        navWallet: 'Wallet',
+        bonusTabTitle: 'Bonus Grid',
+        bonusTabSubtitle: '50 cells (5 per row). 1 attempt every 30m. Miss for 2h or new day — full reshuffle.',
+        bonusAttemptLabel: 'ATTEMPT',
+        bonusNextAttemptLabel: 'Next attempt (30m)',
+        bonusExpireResetLabel: 'Miss reset (2h)',
+        bonusAvailableNow: 'READY',
+        bonusActiveBoostPrefix: 'Active 3x boost',
+        legendGrandLabel: 'Grand prize (1):',
+        legendGrandVal: '3x • 9h (3 cycles)',
+        legendHourBoostLabel: '3x • 1h boost (2):',
+        legendHourBoostVal: '3x • 1h',
+        legend50CoinsLabel: '50 coins (1):',
+        legend20CoinsLabel: '20 coins (3):',
+        legend10CoinsLabel: '10 coins (5):',
+        legend5CoinsLabel: '5 coins (10):',
+        legendBombLabel: 'Remaining cells (28):',
+        legendBombVal: 'Bomb',
+        bonusCellBombShort: 'BOMB',
+        bonusCellBoost1hShort: '3x • 1H',
+        bonusCellBoost9hShort: '3x • 9H',
+        toastBonusNoAttempt: '1 attempt recovers every 30 minutes',
+        toastBonusAlreadyOpened: 'This cell is already opened',
+        toastBonusBomb: 'Bomb! No reward in this cell.',
+        toastBonusCoins: (coins) => `Found +${coins} UTYA!`,
+        toastBonusBoost1h: 'Activated 3x boost for 1 hour!',
+        toastBonusBoost9h: 'Grand prize! Activated 3x boost for 9 hours (3 cycles)!',
+        toastBonusReshuffledMissed: 'Attempt missed for 2 hours — grid reset & shuffled!',
+        toastBonusReshuffledNewDay: 'New day — bonus grid reset & shuffled!',
+        toastBonusBoostExpired: 'Temporary 3x boost expired',
+        payModalTitlePrefix: 'Boost Payment',
+        payModalSub: (tonPrice, mult) => `Confirm transfer of ${tonPrice} TON. The ${mult}x boost activates only after payment confirmation.`,
+        payAmountLabel: 'Amount due:',
+        payMultLabel: 'Multiplier:',
+        confirmTonPayBtn: 'Pay with TON Connect',
+        payCancelBtn: 'Cancel',
+        payWaitingStatus: 'Waiting for payment. Boost stays inactive until transfer confirmation.',
+        payUnavailableStatus: 'TON Connect is unavailable. Open the mini app in Telegram.',
+        payConnectingStatus: 'Connecting wallet...',
+        payNoWalletStatus: 'Wallet is not connected. Payment failed, boost not activated.',
+        payConfirmStatus: (tonPrice) => `Confirm transfer of ${tonPrice} TON in your wallet...`,
+        paySuccessStatus: (name, mult) => `Payment confirmed! ${name} (${mult}x) boost activated.`,
+        payCancelledStatus: 'Payment cancelled or failed. Boost remains inactive.',
+        withdrawPayTitle: 'Withdrawal Fee Payment',
+        withdrawPaySub: (feeTon) => `Pay ${feeTon} TON to create a withdrawal request. Your request is created only after payment confirmation.`,
+        withdrawPayAmountLabel: 'Amount due:',
+        withdrawPaySumLabel: 'Withdraw amount:',
+        confirmWithdrawTonPayBtn: (feeTon) => `Pay ${feeTon} TON`,
+        withdrawWaitingStatus: (feeTon) => `Waiting for ${feeTon} TON payment. Request is created only after transfer confirmation.`,
+        withdrawNoWalletStatus: 'Wallet is not connected. Payment failed, withdrawal request not created.',
+        withdrawSuccessStatus: 'Payment confirmed! Withdrawal request created.',
+        withdrawCancelledStatus: 'Payment cancelled or failed. Withdrawal request not created.',
+        toastClaimed: (reward) => `+${reward} UTYA claimed! New 3h cycle started.`,
+        toastClaimStreakReward: (reward) => `+${reward} UTYA for 3 claims in a row!`,
+        toastBoostActivated: (name, mult) => `${name} (${mult}x) boost activated!`,
+        toastCheckin: (day, reward) => `+${reward} UTYA for Day ${day} check-in!`,
+        toastBonus: (bonus) => `+${bonus} UTYA boost purchase bonus!`,
+        toastMinWithdraw: 'Minimum withdrawal is 2000 UTYA',
+        toastNoFunds: 'Insufficient UTYA balance',
+        toastWithdrawCreated: 'Withdrawal request created!',
+        toastRefCopied: 'Referral link copied!',
+        toastShareText: 'Mine UTYA with me on Telegram!',
+        toastMarketUpdated: 'Token price updated',
+        toastMarketNoPool: 'No liquidity pool found for this token on DEX',
+        toastMarketError: 'Failed to update token price',
+        toastOpenInTg: 'Open the app inside Telegram to connect TON',
+        toastLangSwitched: 'Language switched to English',
+        toastReferrerBonusAdded: (bonus) => `+${bonus} UTYA awarded for a referral!`
+      }
+    };
+
+    function loadSavedLanguage() {
+      try {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved === 'en' || saved === 'ru') return saved;
+      } catch (e) {}
+      const tgLang = (window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || '').toLowerCase();
+      return tgLang.startsWith('en') ? 'en' : 'ru';
+    }
+
+    let currentLang = loadSavedLanguage();
+
+    function t() {
+      return TRANSLATIONS[currentLang] || TRANSLATIONS.ru;
+    }
+
+    let tokenMarket = {
+      priceUsd: 0,
+      change24h: null,
+      marketCapUsd: null,
+      fdvUsd: null,
+      liquidityUsd: null,
+      volume24hUsd: null,
+      pairUrl: null,
+      symbol: '$UTYA',
+      name: 'Utya'
+    };
+
+    let pendingBoostOrder = null;
+    let pendingWithdrawOrder = null;
+
+    let state = {
+      balance: 0,
+      multiplier: 1,
+      planName: 'FREE 1X',
+      readyToClaim: true,
+      cycleEndTime: null,
+      walletAddress: null,
+      walletRewardClaimed: false,
+      streak: 0,
+      lastCheckinAt: null,
+      checkinCollapsed: false,
+      watchCollapsed: false,
+      claimStreak: 0,
+      claimStreakReady: false,
+      withdrawn: 0,
+      refEarned: 0,
+      activeReferrals: 0,
+      inactiveReferrals: 0,
+      invitedBy: null,
+      referralActivated: false,
+      claimedBonusFromRefs: {},
+      adWatchedCount: 0,
+      adEarnedUtya: 0,
+      withdrawals: [],
+      paidPlans: {},
+      boostPurchasesCount: 0,
+      claimedPurchaseMilestoneRewards: {},
+      dailyCheckedIn: false,
+      bonusGrid: null,
+      bonusDayKey: null,
+      bonusAttemptAvailable: true,
+      bonusLastAttemptUsedAt: null,
+      bonusAttemptReadySince: null,
+      bonusTempBoostUntil: null,
+      bonusTempBoostLabel: null
+    };
+
+    function createShuffledBonusGrid() {
+      const items = [
+        { type: 'boost_9h', coins: 0, durationMs: 9 * 60 * 60 * 1000, opened: false },
+        { type: 'boost_1h', coins: 0, durationMs: 1 * 60 * 60 * 1000, opened: false },
+        { type: 'boost_1h', coins: 0, durationMs: 1 * 60 * 60 * 1000, opened: false },
+        { type: 'coins', coins: 50, durationMs: 0, opened: false },
+        { type: 'coins', coins: 20, durationMs: 0, opened: false },
+        { type: 'coins', coins: 20, durationMs: 0, opened: false },
+        { type: 'coins', coins: 20, durationMs: 0, opened: false }
+      ];
+
+      for (let i = 0; i < 5; i++) {
+        items.push({ type: 'coins', coins: 10, durationMs: 0, opened: false });
+      }
+      for (let i = 0; i < 10; i++) {
+        items.push({ type: 'coins', coins: 5, durationMs: 0, opened: false });
+      }
+      while (items.length < BONUS_CELLS_COUNT) {
+        items.push({ type: 'bomb', coins: 0, durationMs: 0, opened: false });
+      }
+
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = items[i];
+        items[i] = items[j];
+        items[j] = tmp;
+      }
+
+      return items;
+    }
+
+    function resetBonusBoard(now = Date.now(), keepAttemptClock = false) {
+      state.bonusGrid = createShuffledBonusGrid();
+      state.bonusDayKey = getLocalDayKey(now);
+      if (!keepAttemptClock) {
+        state.bonusAttemptAvailable = true;
+        state.bonusAttemptReadySince = now;
+        state.bonusLastAttemptUsedAt = now;
+      }
+    }
+
+    function getEffectiveMiningMultiplier(now = Date.now()) {
+      const paidMult = Number(state.multiplier || 1);
+      const tempUntil = Number(state.bonusTempBoostUntil || 0);
+      if (tempUntil > now) {
+        return Math.max(paidMult, 3);
+      }
+      return paidMult;
+    }
+
+    function getEffectivePlanLabel(now = Date.now()) {
+      const tempUntil = Number(state.bonusTempBoostUntil || 0);
+      if (tempUntil > now && Number(state.multiplier || 1) < 3) {
+        return state.bonusTempBoostLabel || 'BONUS 3X';
+      }
+      return state.planName || 'FREE 1X';
+    }
+
+    function syncBonusState(now = Date.now(), notifyReason = null) {
+      let changed = false;
+      const tr = t();
+      const todayKey = getLocalDayKey(now);
+
+      if (!Array.isArray(state.bonusGrid) || state.bonusGrid.length !== BONUS_CELLS_COUNT) {
+        resetBonusBoard(now, false);
+        changed = true;
+      }
+
+      if (state.bonusDayKey && state.bonusDayKey !== todayKey) {
+        resetBonusBoard(now, false);
+        changed = true;
+        if (notifyReason === 'tick' || notifyReason === 'tab') {
+          showToast(tr.toastBonusReshuffledNewDay);
+        }
+      } else if (!state.bonusDayKey) {
+        state.bonusDayKey = todayKey;
+        changed = true;
+      }
+
+      if (state.bonusTempBoostUntil && Number(state.bonusTempBoostUntil) <= now) {
+        state.bonusTempBoostUntil = null;
+        state.bonusTempBoostLabel = null;
+        changed = true;
+        if (notifyReason === 'tick') {
+          showToast(tr.toastBonusBoostExpired);
+        }
+      }
+
+      if (state.bonusAttemptAvailable) {
+        if (!state.bonusAttemptReadySince) {
+          state.bonusAttemptReadySince = now;
+          changed = true;
+        }
+        const missedMs = now - Number(state.bonusAttemptReadySince);
+        if (missedMs >= BONUS_MISSED_EXPIRE_MS) {
+          resetBonusBoard(now, false);
+          changed = true;
+          if (notifyReason === 'tick' || notifyReason === 'tab') {
+            showToast(tr.toastBonusReshuffledMissed);
+          }
+        }
+      } else {
+        const baseTime = Number(state.bonusLastAttemptUsedAt || now);
+        const elapsed = now - baseTime;
+        if (elapsed >= BONUS_ATTEMPT_COOLDOWN_MS) {
+          state.bonusAttemptAvailable = true;
+          state.bonusAttemptReadySince = now;
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        saveState();
+      }
+
+      const nextAttemptMsLeft = state.bonusAttemptAvailable
+        ? 0
+        : Math.max(0, BONUS_ATTEMPT_COOLDOWN_MS - (now - Number(state.bonusLastAttemptUsedAt || now)));
+
+      const missResetMsLeft = state.bonusAttemptAvailable
+        ? Math.max(0, BONUS_MISSED_EXPIRE_MS - (now - Number(state.bonusAttemptReadySince || now)))
+        : null;
+
+      const tempBoostMsLeft = state.bonusTempBoostUntil && Number(state.bonusTempBoostUntil) > now
+        ? Number(state.bonusTempBoostUntil) - now
+        : 0;
+
+      return {
+        attemptAvailable: Boolean(state.bonusAttemptAvailable),
+        nextAttemptMsLeft,
+        missResetMsLeft,
+        tempBoostMsLeft
+      };
+    }
+
+    function formatDurationClock(ms) {
+      const totalSec = Math.max(0, Math.ceil(Number(ms || 0) / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderBonusGridUI() {
+      const tr = t();
+      const now = Date.now();
+      const info = syncBonusState(now, null);
+
+      const titleEl = document.getElementById('bonusTabTitle');
+      const subEl = document.getElementById('bonusTabSubtitle');
+      const attLabelEl = document.getElementById('bonusAttemptLabel');
+      const attValEl = document.getElementById('bonusAttemptValue');
+      const nextAttLblEl = document.getElementById('bonusNextAttemptLabel');
+      const nextAttValEl = document.getElementById('bonusNextAttemptTimer');
+      const expLblEl = document.getElementById('bonusExpireResetLabel');
+      const expValEl = document.getElementById('bonusExpireResetTimer');
+      const bannerEl = document.getElementById('bonusActiveBoostBanner');
+      const bannerTextEl = document.getElementById('bonusActiveBoostText');
+      const bannerTimerEl = document.getElementById('bonusActiveBoostTimer');
+      const gridEl = document.getElementById('bonusGrid50');
+
+      if (titleEl) titleEl.innerText = tr.bonusTabTitle;
+      if (subEl) subEl.innerText = tr.bonusTabSubtitle;
+      if (attLabelEl) attLabelEl.innerText = tr.bonusAttemptLabel;
+      if (attValEl) attValEl.innerText = info.attemptAvailable ? '1 / 1' : '0 / 1';
+
+      if (nextAttLblEl) nextAttLblEl.innerText = tr.bonusNextAttemptLabel;
+      if (nextAttValEl) {
+        nextAttValEl.innerText = info.attemptAvailable
+          ? tr.bonusAvailableNow
+          : formatDurationClock(info.nextAttemptMsLeft);
+      }
+
+      if (expLblEl) expLblEl.innerText = tr.bonusExpireResetLabel;
+      if (expValEl) {
+        expValEl.innerText = info.missResetMsLeft !== null
+          ? formatDurationClock(info.missResetMsLeft)
+          : '—';
+      }
+
+      if (bannerEl && bannerTextEl && bannerTimerEl) {
+        if (info.tempBoostMsLeft > 0) {
+          bannerEl.style.display = 'flex';
+          bannerTextEl.innerText = `${tr.bonusActiveBoostPrefix} (${state.bonusTempBoostLabel || '3X'})`;
+          bannerTimerEl.innerText = formatDurationClock(info.tempBoostMsLeft);
+        } else {
+          bannerEl.style.display = 'none';
+        }
+      }
+
+      const lGrand = document.getElementById('legendGrandLabel');
+      const lHour = document.getElementById('legendHourBoostLabel');
+      const l50 = document.getElementById('legend50CoinsLabel');
+      const l20 = document.getElementById('legend20CoinsLabel');
+      const l10 = document.getElementById('legend10CoinsLabel');
+      const l5 = document.getElementById('legend5CoinsLabel');
+      const lBomb = document.getElementById('legendBombLabel');
+      const lBombVal = document.getElementById('legendBombValue');
+      if (lGrand) lGrand.innerText = tr.legendGrandLabel;
+      if (lHour) lHour.innerText = tr.legendHourBoostLabel;
+      if (l50) l50.innerText = tr.legend50CoinsLabel;
+      if (l20) l20.innerText = tr.legend20CoinsLabel;
+      if (l10) l10.innerText = tr.legend10CoinsLabel;
+      if (l5) l5.innerText = tr.legend5CoinsLabel;
+      if (lBomb) lBomb.innerText = tr.legendBombLabel;
+      if (lBombVal) lBombVal.innerText = tr.legendBombVal;
+
+      if (!gridEl || !Array.isArray(state.bonusGrid)) return;
+
+      gridEl.innerHTML = state.bonusGrid.map((cell, idx) => {
+        const cellNum = idx + 1;
+        if (!cell.opened) {
+          const cls = info.attemptAvailable
+            ? 'bonus-cell unopened-ready'
+            : 'bonus-cell unopened-locked';
+          return `
+            <button type="button" class="${cls}" onclick="openBonusCell(${idx})" aria-label="Cell ${cellNum}">
+              <span class="bonus-cell-num">${cellNum}</span>
+              <span class="bonus-cell-icon">?</span>
+            </button>
+          `;
+        }
+
+        if (cell.type === 'bomb') {
+          return `
+            <button type="button" class="bonus-cell opened-bomb" disabled aria-label="Cell ${cellNum}">
+              <span class="bonus-cell-num">${cellNum}</span>
+              <span class="bonus-cell-icon">💣</span>
+              <span class="bonus-cell-text">${escapeHtml(tr.bonusCellBombShort)}</span>
+            </button>
+          `;
+        }
+
+        if (cell.type === 'coins') {
+          return `
+            <button type="button" class="bonus-cell opened-reward" disabled aria-label="Cell ${cellNum}">
+              <span class="bonus-cell-num">${cellNum}</span>
+              <span class="bonus-cell-icon">+${Number(cell.coins)}</span>
+              <span class="bonus-cell-text">UTYA</span>
+            </button>
+          `;
+        }
+
+        if (cell.type === 'boost_1h') {
+          return `
+            <button type="button" class="bonus-cell opened-reward" disabled aria-label="Cell ${cellNum}">
+              <span class="bonus-cell-num">${cellNum}</span>
+              <span class="bonus-cell-icon">⚡</span>
+              <span class="bonus-cell-text">${escapeHtml(tr.bonusCellBoost1hShort)}</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button type="button" class="bonus-cell opened-reward" disabled aria-label="Cell ${cellNum}">
+            <span class="bonus-cell-num">${cellNum}</span>
+            <span class="bonus-cell-icon">★</span>
+            <span class="bonus-cell-text">${escapeHtml(tr.bonusCellBoost9hShort)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openBonusCell(index) {
+      const tr = t();
+      const now = Date.now();
+      const info = syncBonusState(now, null);
+
+      if (!info.attemptAvailable) {
+        showToast(tr.toastBonusNoAttempt);
+        renderBonusGridUI();
+        return;
+      }
+
+      const cell = state.bonusGrid?.[index];
+      if (!cell) return;
+
+      if (cell.opened) {
+        showToast(tr.toastBonusAlreadyOpened);
+        return;
+      }
+
+      cell.opened = true;
+      state.bonusAttemptAvailable = false;
+      state.bonusLastAttemptUsedAt = now;
+      state.bonusAttemptReadySince = null;
+
+      if (cell.type === 'coins') {
+        const coins = Number(cell.coins || 0);
+        state.balance += coins;
+        saveState();
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast(tr.toastBonusCoins(coins));
+      } else if (cell.type === 'boost_1h') {
+        const duration = Number(cell.durationMs || 60 * 60 * 1000);
+        const currentUntil = Number(state.bonusTempBoostUntil || 0);
+        state.bonusTempBoostUntil = Math.max(currentUntil, now) + duration;
+        state.bonusTempBoostLabel = 'BONUS 3X • 1H';
+        saveState();
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast(tr.toastBonusBoost1h);
+      } else if (cell.type === 'boost_9h') {
+        const duration = Number(cell.durationMs || 9 * 60 * 60 * 1000);
+        const currentUntil = Number(state.bonusTempBoostUntil || 0);
+        state.bonusTempBoostUntil = Math.max(currentUntil, now) + duration;
+        state.bonusTempBoostLabel = 'GRAND 3X • 9H';
+        saveState();
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast(tr.toastBonusBoost9h);
+      } else {
+        saveState();
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
+        showToast(tr.toastBonusBomb);
+      }
+
+      updateUI();
+    }
+
+    function syncDailyCheckinCooldown() {
+      const completedDays = Math.max(0, Math.min(CHECKIN_MAX_DAYS, Number(state.streak || 0)));
+      if (completedDays >= CHECKIN_MAX_DAYS) {
+        state.dailyCheckedIn = true;
+        return { ready: false, msLeft: 0 };
+      }
+
+      if (!state.dailyCheckedIn) {
+        return { ready: true, msLeft: 0 };
+      }
+
+      const lastAt = Number(state.lastCheckinAt || 0);
+      if (!lastAt) {
+        state.dailyCheckedIn = false;
+        saveState();
+        return { ready: true, msLeft: 0 };
+      }
+
+      const elapsed = Date.now() - lastAt;
+      if (elapsed >= CHECKIN_COOLDOWN_MS) {
+        state.dailyCheckedIn = false;
+        saveState();
+        return { ready: true, msLeft: 0 };
+      }
+
+      return { ready: false, msLeft: CHECKIN_COOLDOWN_MS - elapsed };
+    }
+
+    function syncAdsHiddenState() {
+      const adCard = document.getElementById('watchEarnCard');
+      if (adCard) {
+        adCard.style.display = 'none';
+        adCard.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    function toggleCheckinCollapse() {
+      state.checkinCollapsed = !state.checkinCollapsed;
+      saveState();
+      renderCheckinUI();
+    }
+
+    function renderCheckinUI() {
+      syncDailyCheckinCooldown();
+      const tr = t();
+      const completedDays = Math.max(0, Math.min(CHECKIN_MAX_DAYS, Number(state.streak || 0)));
+      const nextDay = completedDays < CHECKIN_MAX_DAYS ? completedDays + 1 : null;
+      const nextReward = nextDay ? getCheckinDayReward(nextDay) : 0;
+      const highlightedCurrentDay = state.dailyCheckedIn
+        ? (completedDays > 0 ? completedDays : 1)
+        : nextDay;
+
+      document.getElementById('checkinTitleText').innerText = tr.checkinTitle;
+      document.getElementById('streakText').innerText = `${completedDays} ${tr.streakSuffix}`;
+      document.getElementById('checkinToggleCollapseBtn').innerText = state.checkinCollapsed
+        ? tr.expandTo30Btn
+        : tr.collapseTo5Btn;
+
+      const visibleDays = state.checkinCollapsed ? 5 : CHECKIN_MAX_DAYS;
+      const grid = document.getElementById('checkinDaysGrid');
+      if (grid) {
+        let html = '';
+        for (let d = 1; d <= visibleDays; d++) {
+          const isClaimed = d <= completedDays;
+          const isCurrent = highlightedCurrentDay === d;
+          const classes = ['checkin-day-box'];
+          if (isClaimed) classes.push('claimed');
+          if (isCurrent) classes.push('current');
+          const tagHtml = isCurrent
+            ? `<div class="checkin-day-tag">${tr.currentDayTag}</div>`
+            : '';
+          html += `
+            <div class="${classes.join(' ')}">
+              <div class="checkin-day-num">${tr.dayShortPrefix}${d}</div>
+              <div class="checkin-day-reward">+${getCheckinDayReward(d)}</div>
+              ${tagHtml}
+            </div>
+          `;
+        }
+        grid.innerHTML = html;
+      }
+
+      const nextRewardEl = document.getElementById('checkinNextRewardText');
+      if (nextRewardEl) {
+        if (state.dailyCheckedIn && completedDays > 0) {
+          nextRewardEl.innerText = tr.checkinTodayDone(completedDays);
+        } else if (nextDay) {
+          nextRewardEl.innerText = tr.checkinNextReward(nextDay, nextReward);
+        } else {
+          nextRewardEl.innerText = tr.checkinCompletedAll;
+        }
+      }
+
+      const checkinBtn = document.getElementById('checkinBtn');
+      if (checkinBtn) {
+        if (state.dailyCheckedIn || !nextDay) {
+          checkinBtn.disabled = true;
+          checkinBtn.innerText = tr.claimedBtn;
+        } else {
+          checkinBtn.disabled = false;
+          checkinBtn.innerText = tr.checkinBtn(nextReward);
+        }
+      }
+    }
+
+    function claimStreakReward() {
+      if (!state.claimStreakReady) return;
+      const tr = t();
+      state.balance += CLAIM_STREAK_REWARD;
+      state.claimStreak = 0;
+      state.claimStreakReady = false;
+      saveState();
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      showToast(tr.toastClaimStreakReward(CLAIM_STREAK_REWARD));
+      updateUI();
+    }
+
+    function renderClaimStreakUI() {
+      const tr = t();
+      const cur = state.claimStreakReady
+        ? CLAIM_STREAK_TARGET
+        : Math.max(0, Math.min(CLAIM_STREAK_TARGET, Number(state.claimStreak || 0)));
+
+      document.getElementById('claimStreakTitleText').innerText = tr.claimStreakTitle;
+      document.getElementById('claimStreakSubText').innerText = tr.claimStreakSub(cur, CLAIM_STREAK_TARGET);
+
+      const segs = document.querySelectorAll('#claimStreakStepsBar .streak-step-seg');
+      segs.forEach((seg, idx) => {
+        seg.classList.toggle('filled', idx < cur);
+      });
+
+      const btn = document.getElementById('claimStreakBtn');
+      if (!btn) return;
+      if (state.claimStreakReady) {
+        btn.disabled = false;
+        btn.classList.remove('locked', 'done');
+        btn.innerText = tr.claimStreakClaimBtn(CLAIM_STREAK_REWARD);
+        btn.onclick = claimStreakReward;
+      } else {
+        btn.disabled = true;
+        btn.classList.remove('done');
+        btn.classList.add('locked');
+        btn.innerText = tr.claimStreakLockedBtn(cur, CLAIM_STREAK_TARGET);
+        btn.onclick = null;
+      }
+    }
+
+    function claimWalletConnectReward() {
+      if (!state.walletAddress || state.walletRewardClaimed) return;
+      const tr = t();
+      state.balance += WALLET_CONNECT_REWARD;
+      state.walletRewardClaimed = true;
+      saveState();
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      showToast(tr.toastWalletReward(WALLET_CONNECT_REWARD));
+      updateUI();
+    }
+
+    function renderWalletConnectTaskUI() {
+      const tr = t();
+      const titleEl = document.getElementById('walletConnectTaskTitle');
+      const subEl = document.getElementById('walletConnectTaskSub');
+      const btn = document.getElementById('walletConnectTaskBtn');
+      if (!titleEl || !subEl || !btn) return;
+
+      titleEl.innerText = tr.walletConnectTaskTitle;
+
+      if (state.walletRewardClaimed) {
+        subEl.innerText = tr.walletConnectTaskSubDone;
+        btn.disabled = true;
+        btn.classList.remove('locked');
+        btn.classList.add('done');
+        btn.innerText = tr.doneBtn;
+        btn.onclick = null;
+      } else if (state.walletAddress) {
+        subEl.innerText = tr.walletConnectTaskSubConnected;
+        btn.disabled = false;
+        btn.classList.remove('locked', 'done');
+        btn.innerText = tr.walletConnectClaimBtn(WALLET_CONNECT_REWARD);
+        btn.onclick = claimWalletConnectReward;
+      } else {
+        subEl.innerText = tr.walletConnectTaskSubPending;
+        btn.disabled = true;
+        btn.classList.remove('done');
+        btn.classList.add('locked');
+        btn.innerText = tr.lockedBtn;
+        btn.onclick = null;
+      }
+    }
+
+    function syncMiningTimer() {
+      if (state.readyToClaim) {
+        return { ready: true, secondsLeft: 0, progress: 1 };
+      }
+      if (!state.cycleEndTime || typeof state.cycleEndTime !== 'number') {
+        state.readyToClaim = true;
+        state.cycleEndTime = null;
+        return { ready: true, secondsLeft: 0, progress: 1 };
+      }
+      const remainingMs = state.cycleEndTime - Date.now();
+      if (remainingMs <= 0) {
+        state.readyToClaim = true;
+        state.cycleEndTime = null;
+        saveState();
+        return { ready: true, secondsLeft: 0, progress: 1 };
+      }
+      const secondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+      const clampedLeft = Math.min(CYCLE_SECONDS, secondsLeft);
+      const progress = Math.max(0, Math.min(1, 1 - (clampedLeft / CYCLE_SECONDS)));
+      return { ready: false, secondsLeft: clampedLeft, progress };
+    }
+
+    function extractStartParam() {
+      const direct = tg?.initDataUnsafe?.start_param;
+      if (direct) return String(direct).trim();
+      try {
+        const hash = window.location.hash || '';
+        const matchHash = hash.match(/tgWebAppStartParam=([^&]+)/);
+        if (matchHash && matchHash[1]) return decodeURIComponent(matchHash[1]).trim();
+        const search = new URLSearchParams(window.location.search || '');
+        return (search.get('startapp') || search.get('start') || search.get('tgWebAppStartParam') || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function buildReferralLink(uid) {
+      const safeUid = encodeURIComponent(String(uid || '123456'));
+      if (MINI_APP_SHORT_NAME) {
+        return `https://t.me/${BOT_USERNAME}/${MINI_APP_SHORT_NAME}?startapp=${safeUid}`;
+      }
+      return `https://t.me/${BOT_USERNAME}?start=${safeUid}`;
+    }
+
+    function saveCachedReferralList(myKey, list) {
+      try {
+        if (!myKey) return;
+        localStorage.setItem(`utya_ref_list_${myKey}`, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function loadCachedReferralList(myKey) {
+      try {
+        if (!myKey) return [];
+        const raw = localStorage.getItem(`utya_ref_list_${myKey}`);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function recordReferralJoinInFirebase(tgUser) {
+      const baseUrl = getFirebaseBaseUrl();
+      const referrerKey = sanitizeFirebaseKey(state.invitedBy);
+      const guestKey = sanitizeFirebaseKey(tgUser?.id || '');
+      if (!baseUrl || !referrerKey || !guestKey || referrerKey === guestKey) return;
+
+      try {
+        const refUrl = `${baseUrl}/utya_referrals/${encodeURIComponent(referrerKey)}/${encodeURIComponent(guestKey)}.json`;
+        const existingRes = await fetch(refUrl, { cache: 'no-store' });
+        const existing = existingRes.ok ? await existingRes.json() : null;
+        if (!existing) {
+          await fetch(refUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              guestId: String(tgUser?.id || guestKey),
+              username: tgUser?.username || '',
+              name: [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ') || 'Player',
+              active: false,
+              joinedAt: Date.now(),
+              activatedAt: null
+            })
+          });
+        }
+      } catch (e) {}
+    }
+
+    async function activateReferralInFirebase(tgUser) {
+      const baseUrl = getFirebaseBaseUrl();
+      const referrerKey = sanitizeFirebaseKey(state.invitedBy);
+      const guestKey = sanitizeFirebaseKey(tgUser?.id || '');
+      if (!baseUrl || !referrerKey || !guestKey || referrerKey === guestKey) return;
+
+      try {
+        const refUrl = `${baseUrl}/utya_referrals/${encodeURIComponent(referrerKey)}/${encodeURIComponent(guestKey)}.json`;
+        await fetch(refUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            guestId: String(tgUser?.id || guestKey),
+            username: tgUser?.username || '',
+            name: [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ') || 'Player',
+            active: true,
+            activatedAt: Date.now()
+          })
+        });
+
+        const bonusUrl = `${baseUrl}/utya_ref_bonuses/${encodeURIComponent(referrerKey)}/${encodeURIComponent(guestKey)}.json`;
+        await fetch(bonusUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            guestId: String(tgUser?.id || guestKey),
+            rewardUtya: REFERRAL_REWARD_UTYA,
+            createdAt: Date.now()
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function syncReferralsFromFirebase(tgUser) {
+      const baseUrl = getFirebaseBaseUrl();
+      const myKey = sanitizeFirebaseKey(tgUser?.id);
+      if (!myKey) return;
+
+      if (!firebaseReferralList.length) {
+        const cached = loadCachedReferralList(myKey);
+        if (cached.length) {
+          firebaseReferralList = cached;
+          renderReferralsUI();
+        }
+      }
+
+      if (!baseUrl) return;
+
+      try {
+        const [refsRes, bonusesRes] = await Promise.all([
+          fetch(`${baseUrl}/utya_referrals/${encodeURIComponent(myKey)}.json`, { cache: 'no-store' }),
+          fetch(`${baseUrl}/utya_ref_bonuses/${encodeURIComponent(myKey)}.json`, { cache: 'no-store' })
+        ]);
+
+        const refsData = refsRes.ok ? await refsRes.json() : null;
+        const bonusesData = bonusesRes.ok ? await bonusesRes.json() : null;
+
+        let activeCount = 0;
+        let inactiveCount = 0;
+        const parsedList = [];
+
+        if (refsData && typeof refsData === 'object') {
+          Object.entries(refsData).forEach(([nodeKey, entry]) => {
+            if (!entry || typeof entry !== 'object') return;
+            const isActive = Boolean(entry.active);
+            if (isActive) activeCount += 1;
+            else inactiveCount += 1;
+
+            parsedList.push({
+              guestId: String(entry.guestId || nodeKey),
+              username: String(entry.username || '').trim().replace(/^@+/, ''),
+              name: String(entry.name || '').trim(),
+              active: isActive,
+              joinedAt: Number(entry.joinedAt || 0),
+              activatedAt: Number(entry.activatedAt || 0)
+            });
+          });
+        }
+
+        parsedList.sort((a, b) => {
+          if (a.active !== b.active) return a.active ? -1 : 1;
+          return (b.activatedAt || b.joinedAt || 0) - (a.activatedAt || a.joinedAt || 0);
+        });
+
+        firebaseReferralList = parsedList;
+        saveCachedReferralList(myKey, parsedList);
+
+        let newlyClaimedBonus = 0;
+        let totalBonusFromRefs = 0;
+        if (bonusesData && typeof bonusesData === 'object') {
+          Object.entries(bonusesData).forEach(([guestId, bEntry]) => {
+            const amount = Number(bEntry?.rewardUtya ?? REFERRAL_REWARD_UTYA);
+            if (!Number.isFinite(amount) || amount <= 0) return;
+            totalBonusFromRefs += amount;
+            if (!state.claimedBonusFromRefs[guestId]) {
+              state.claimedBonusFromRefs[guestId] = amount;
+              newlyClaimedBonus += amount;
+            }
+          });
+        }
+
+        firebaseReferralSummary = {
+          active: activeCount,
+          inactive: inactiveCount,
+          earned: Math.max(totalBonusFromRefs, activeCount * REFERRAL_REWARD_UTYA)
+        };
+
+        if (newlyClaimedBonus > 0) {
+          state.balance += newlyClaimedBonus;
+          state.refEarned = firebaseReferralSummary.earned;
+          saveState();
+          if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+          showToast(t().toastReferrerBonusAdded(newlyClaimedBonus));
+          updateUI();
+        } else {
+          renderReferralsUI();
+        }
+      } catch (e) {}
+    }
+
+    function recordIncomingReferralIfPresent(tgUser) {
+      try {
+        const referrerId = extractStartParam();
+        if (!referrerId) return;
