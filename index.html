@@ -574,6 +574,10 @@
       color: var(--ink-bright);
     }
 
+    .sector-chip.locked-sector {
+      border-style: dashed;
+    }
+
     .sector-chip-name {
       font-size: 11px;
       font-weight: 800;
@@ -587,6 +591,16 @@
       font-size: 10px;
       color: var(--ink-secondary);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sector-chip-cost {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1755,7 +1769,7 @@
       <div class="card mining-card">
         <div class="mining-badges">
           <div class="badge badge-free" id="currentPlanBadge">FREE 1X</div>
-          <div class="badge badge-sector" id="activeSectorBadge">S1 • POND</div>
+          <div class="badge badge-sector" id="activeSectorBadge">S1 • МЕЛКОВОДЬЕ</div>
           <div class="badge badge-boost" onclick="scrollToBoosts()" id="topBoostBadge">БУСТ ДО 50×</div>
         </div>
 
@@ -1788,7 +1802,7 @@
               </svg>
             </div>
 
-            <span class="sector-code-tag" id="barrelSectorTag">SEC-01 • CALM</span>
+            <span class="sector-code-tag" id="barrelSectorTag">С-01 • БАЗА</span>
           </div>
 
           <div class="barrel-readout">
@@ -2459,6 +2473,7 @@
     const SUPPORT_URL = `https://t.me/${SUPPORT_USERNAME}`;
     const BASE_REWARD = 10;
     const CYCLE_SECONDS = 3 * 60 * 60;
+    const CYCLE_HOURS = CYCLE_SECONDS / 3600;
     const RECEIVER_TON_ADDRESS = 'UQCt4lue_6eXuVPQyOcrxWNQK-WMN_aFN-zk1uN4Af_V2LJX';
     const WITHDRAW_FEE_TON = 2;
     const MIN_WITHDRAW_UTYA = 2000;
@@ -2477,16 +2492,76 @@
     const BONUS_CELLS_COUNT = 50;
     const BONUS_ATTEMPT_COOLDOWN_MS = 30 * 60 * 1000;
     const BONUS_MISSED_EXPIRE_MS = 2 * 60 * 60 * 1000;
-    const STORAGE_KEY = 'utya_ton_mine_state_v11';
+    const STORAGE_KEY = 'utya_ton_mine_state_v12';
     const TOTAL_USERS_CACHE_KEY = 'utya_total_users_cache_v2';
     const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
     const LANG_KEY = 'utya_lang_v1';
 
     const MINING_SECTORS = [
-      { id: 1, code: 'S1', nameRu: 'Мелководье', nameEn: 'Shallow Pond', tagRu: 'С-01 • ШТИЛЬ', tagEn: 'S-01 • CALM', stateRu: 'Тихий приток утят', stateEn: 'Calm duck inflow', glyph: '$' },
-      { id: 2, code: 'S2', nameRu: 'Глубокий бас', nameEn: 'Deep Basin', tagRu: 'С-02 • НАПОР', tagEn: 'S-02 • FLOW', stateRu: 'Стабильный поток', stateEn: 'Steady current', glyph: '◈' },
-      { id: 3, code: 'S3', nameRu: 'Термальный канал', nameEn: 'Thermal Vent', tagRu: 'С-03 • ТЯГА', tagEn: 'S-03 • VENT', stateRu: 'Усиленная циркуляция', stateEn: 'Boosted circulation', glyph: '✦' },
-      { id: 4, code: 'S4', nameRu: 'Ядро утят', nameEn: 'Core Reactor', tagRu: 'С-04 • ЯДРО', tagEn: 'S-04 • CORE', stateRu: 'Пиковый контур цикла', stateEn: 'Peak cycle loop', glyph: '★' }
+      {
+        id: 1,
+        code: 'S1',
+        unlockCost: 0,
+        flatSpeedBonus: 0,
+        pctSpeedBonus: 0,
+        nameRu: 'Мелководье',
+        nameEn: 'Shallow Pond',
+        tagRu: 'С-01 • БАЗА',
+        tagEn: 'S-01 • BASE',
+        stateRu: 'Базовый сектор • без бонуса',
+        stateEn: 'Base sector • no bonus',
+        perkRu: 'Базовый',
+        perkEn: 'Base',
+        glyph: '$'
+      },
+      {
+        id: 2,
+        code: 'S2',
+        unlockCost: 100,
+        flatSpeedBonus: 0.5,
+        pctSpeedBonus: 0,
+        nameRu: 'Глубокий бас',
+        nameEn: 'Deep Basin',
+        tagRu: 'С-02 • +0.5/Ч',
+        tagEn: 'S-02 • +0.5/H',
+        stateRu: '+0.5 к скорости добычи',
+        stateEn: '+0.5 mining speed',
+        perkRu: '+0.5/ч',
+        perkEn: '+0.5/h',
+        glyph: '◈'
+      },
+      {
+        id: 3,
+        code: 'S3',
+        unlockCost: 300,
+        flatSpeedBonus: 1,
+        pctSpeedBonus: 0,
+        nameRu: 'Термальный канал',
+        nameEn: 'Thermal Vent',
+        tagRu: 'С-03 • +1/Ч',
+        tagEn: 'S-03 • +1/H',
+        stateRu: '+1 к скорости добычи',
+        stateEn: '+1 mining speed',
+        perkRu: '+1/ч',
+        perkEn: '+1/h',
+        glyph: '✦'
+      },
+      {
+        id: 4,
+        code: 'S4',
+        unlockCost: 500,
+        flatSpeedBonus: 0,
+        pctSpeedBonus: 1.5,
+        nameRu: 'Ядро утят',
+        nameEn: 'Core Reactor',
+        tagRu: 'С-04 • +1.5%',
+        tagEn: 'S-04 • +1.5%',
+        stateRu: '+1.5% к скорости добычи',
+        stateEn: '+1.5% mining speed',
+        perkRu: '+1.5%',
+        perkEn: '+1.5%',
+        glyph: '★'
+      }
     ];
 
     let adsgramController = null;
@@ -2540,14 +2615,65 @@
       return MINING_SECTORS[idx];
     }
 
+    function isSectorUnlocked(sectorId) {
+      if (Number(sectorId) === 1) return true;
+      return Boolean(state.unlockedSectors?.[String(sectorId)]);
+    }
+
+    function getMiningRates(now = Date.now()) {
+      const effectiveMult = getEffectiveMiningMultiplier(now);
+      const sector = getActiveSector();
+      const baseCycle = BASE_REWARD * effectiveMult;
+      const baseHourly = baseCycle / CYCLE_HOURS;
+      const flatBonus = Number(sector.flatSpeedBonus || 0);
+      const pctMultiplier = 1 + (Number(sector.pctSpeedBonus || 0) / 100);
+      const hourlyRate = (baseHourly + flatBonus) * pctMultiplier;
+      const cycleReward = hourlyRate * CYCLE_HOURS;
+      return {
+        effectiveMult,
+        sector,
+        hourlyRate,
+        cycleReward
+      };
+    }
+
+    function formatDisplayNumber(val, maxDecimals = 2) {
+      const num = Number(val || 0);
+      if (Number.isInteger(num)) return String(num);
+      const fixed = num.toFixed(maxDecimals);
+      return fixed.replace(/\.?0+$/, '');
+    }
+
     function selectMiningSector(sectorId) {
+      const tr = t();
       const found = MINING_SECTORS.find(s => s.id === Number(sectorId));
       if (!found) return;
+
+      const sName = currentLang === 'en' ? found.nameEn : found.nameRu;
+
+      if (!isSectorUnlocked(found.id)) {
+        const cost = Number(found.unlockCost || 0);
+        if (Number(state.balance) < cost) {
+          if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+          showToast(tr.toastSectorNeedCoins(cost, sName));
+          return;
+        }
+        state.balance -= cost;
+        state.unlockedSectors = { ...(state.unlockedSectors || {}), [String(found.id)]: true };
+        state.activeSector = found.id;
+        saveState();
+        triggerBarrelDuckDrop();
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        showToast(tr.toastSectorUnlocked(sName, cost));
+        updateUI();
+        return;
+      }
+
       state.activeSector = found.id;
       saveState();
       triggerBarrelDuckDrop();
       if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      showToast(t().toastSectorSelected(currentLang === 'en' ? found.nameEn : found.nameRu));
+      showToast(tr.toastSectorSelected(sName));
       updateUI();
     }
 
@@ -2600,16 +2726,24 @@
 
       if (gridEl) {
         gridEl.innerHTML = MINING_SECTORS.map(sec => {
+          const unlocked = isSectorUnlocked(sec.id);
           const isAct = sec.id === active.id;
           const sName = currentLang === 'en' ? sec.nameEn : sec.nameRu;
           const sState = currentLang === 'en' ? sec.stateEn : sec.stateRu;
+          const sPerk = currentLang === 'en' ? sec.perkEn : sec.perkRu;
+          const statusGlyph = isAct ? '●' : (unlocked ? '○' : '🔒');
+          const costLine = unlocked
+            ? (isAct ? `${tr.sectorActiveLabel} • ${sPerk}` : `${tr.sectorOpenLabel} • ${sPerk}`)
+            : `${tr.sectorUnlockPrefix}: ${sec.unlockCost} UTYA (${sPerk})`;
+
           return `
-            <button type="button" class="sector-chip ${isAct ? 'active' : ''}" onclick="selectMiningSector(${sec.id})">
+            <button type="button" class="sector-chip ${isAct ? 'active' : ''} ${!unlocked ? 'locked-sector' : ''}" onclick="selectMiningSector(${sec.id})">
               <div class="sector-chip-name">
                 <span>${sec.code} • ${escapeHtml(sName)}</span>
-                <span>${isAct ? '●' : '○'}</span>
+                <span>${statusGlyph}</span>
               </div>
               <div class="sector-chip-state">${escapeHtml(sState)}</div>
+              <div class="sector-chip-cost">${escapeHtml(costLine)}</div>
             </button>
           `;
         }).join('');
@@ -2912,7 +3046,12 @@
         topBoostBadge: 'БУСТ ДО 50×',
         sectorSwitcherTitle: 'Секторы добычи',
         sectorCycleStage: (phase, pct) => `Фаза ${phase}/4 • ${pct}%`,
+        sectorActiveLabel: 'АКТИВЕН',
+        sectorOpenLabel: 'ОТКРЫТ',
+        sectorUnlockPrefix: 'ОТКРЫТЬ',
         toastSectorSelected: (name) => `Выбран сектор: ${name}`,
+        toastSectorUnlocked: (name, cost) => `Сектор ${name} открыт за ${cost} UTYA!`,
+        toastSectorNeedCoins: (cost, name) => `Нужно ${cost} UTYA для открытия «${name}»`,
         hourlySuffix: '/ч',
         connectWallet: 'Подключить TON',
         disconnectWallet: 'Отключить',
@@ -3084,7 +3223,12 @@
         topBoostBadge: 'BOOST UP TO 50×',
         sectorSwitcherTitle: 'Mining Sectors',
         sectorCycleStage: (phase, pct) => `Phase ${phase}/4 • ${pct}%`,
+        sectorActiveLabel: 'ACTIVE',
+        sectorOpenLabel: 'UNLOCKED',
+        sectorUnlockPrefix: 'UNLOCK',
         toastSectorSelected: (name) => `Selected sector: ${name}`,
+        toastSectorUnlocked: (name, cost) => `${name} unlocked for ${cost} UTYA!`,
+        toastSectorNeedCoins: (cost, name) => `Need ${cost} UTYA to unlock "${name}"`,
         hourlySuffix: '/h',
         connectWallet: 'Connect TON',
         disconnectWallet: 'Disconnect',
@@ -3285,6 +3429,7 @@
       multiplier: 1,
       planName: 'FREE 1X',
       activeSector: 1,
+      unlockedSectors: { 1: true },
       readyToClaim: true,
       cycleEndTime: null,
       walletAddress: null,
@@ -4552,6 +4697,7 @@
     function loadSavedState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('utya_ton_mine_state_v11')
           || localStorage.getItem('utya_ton_mine_state_v10')
           || localStorage.getItem('utya_ton_mine_state_v9')
           || localStorage.getItem('utya_ton_mine_state_v8')
@@ -4567,10 +4713,18 @@
         const isCooldownExpired = Boolean(parsed.dailyCheckedIn)
           && (!parsedLastCheckinAt || (Date.now() - parsedLastCheckinAt >= CHECKIN_COOLDOWN_MS));
 
+        const unlockedMap = {
+          1: true,
+          ...(parsed.unlockedSectors && typeof parsed.unlockedSectors === 'object' ? parsed.unlockedSectors : {})
+        };
+        const chosenSector = Math.max(1, Math.min(MINING_SECTORS.length, Number(parsed.activeSector || 1)));
+        const safeActiveSector = (chosenSector === 1 || unlockedMap[String(chosenSector)]) ? chosenSector : 1;
+
         state = {
           ...state,
           ...parsed,
-          activeSector: Math.max(1, Math.min(MINING_SECTORS.length, Number(parsed.activeSector || 1))),
+          activeSector: safeActiveSector,
+          unlockedSectors: unlockedMap,
           walletRewardClaimed: Boolean(parsed.walletRewardClaimed),
           streak: Math.max(0, Math.min(CHECKIN_MAX_DAYS, Number(parsed.streak || 0))),
           lastCheckinAt: parsedLastCheckinAt,
@@ -4612,6 +4766,7 @@
           multiplier: state.multiplier,
           planName: state.planName,
           activeSector: state.activeSector,
+          unlockedSectors: state.unlockedSectors,
           readyToClaim: state.readyToClaim,
           cycleEndTime: state.cycleEndTime,
           walletRewardClaimed: state.walletRewardClaimed,
@@ -4785,22 +4940,22 @@
       const now = Date.now();
       syncBonusState(now, null);
       syncAdFlockCooldown(now);
-      const effectiveMult = getEffectiveMiningMultiplier(now);
       const effectivePlan = getEffectivePlanLabel(now);
-      const claimReward = BASE_REWARD * effectiveMult;
-      const hourlyRate = Number((claimReward / 3).toFixed(1));
+      const { effectiveMult, hourlyRate, cycleReward } = getMiningRates(now);
+      const claimRewardDisplay = formatDisplayNumber(cycleReward, 2);
+      const hourlyRateDisplay = formatDisplayNumber(hourlyRate, 2);
 
       syncDailyCheckinCooldown();
 
-      document.getElementById('headerBalance').innerText = state.balance.toLocaleString('ru-RU');
+      document.getElementById('headerBalance').innerText = formatDisplayNumber(state.balance, 2);
       document.getElementById('headerUsd').innerText = formatUsdAmount(state.balance);
-      document.getElementById('walletAvailable').innerText = state.balance.toLocaleString('ru-RU');
-      document.getElementById('totalWithdrawn').innerText = `${state.withdrawn.toLocaleString('ru-RU')} UTYA`;
+      document.getElementById('walletAvailable').innerText = formatDisplayNumber(state.balance, 2);
+      document.getElementById('totalWithdrawn').innerText = `${Number(state.withdrawn || 0).toLocaleString('ru-RU')} UTYA`;
 
       document.getElementById('currentPlanBadge').innerText = effectivePlan;
       document.getElementById('multiplierText').innerText = `${effectiveMult}x`;
-      document.getElementById('hourlyRateText').innerText = `+${hourlyRate}${tr.hourlySuffix}`;
-      document.getElementById('claimBtnAmount').innerText = claimReward;
+      document.getElementById('hourlyRateText').innerText = `+${hourlyRateDisplay}${tr.hourlySuffix}`;
+      document.getElementById('claimBtnAmount').innerText = claimRewardDisplay;
 
       const oilFill = document.getElementById('oilCycleFill');
       const barrelFillRect = document.getElementById('barrelFillRect');
@@ -4815,14 +4970,14 @@
       }
 
       if (timerState.ready) {
-        document.getElementById('minedAmount').innerText = claimReward;
-        document.getElementById('minedUsd').innerText = formatUsdAmount(claimReward);
+        document.getElementById('minedAmount').innerText = claimRewardDisplay;
+        document.getElementById('minedUsd').innerText = formatUsdAmount(cycleReward);
         document.getElementById('timerText').innerText = tr.readyText;
         document.getElementById('claimBtn').disabled = false;
         if (oilFill) oilFill.style.width = '100%';
       } else {
-        const currentMined = Number((claimReward * timerState.progress).toFixed(2));
-        document.getElementById('minedAmount').innerText = currentMined;
+        const currentMined = cycleReward * timerState.progress;
+        document.getElementById('minedAmount').innerText = formatDisplayNumber(currentMined, 2);
         document.getElementById('minedUsd').innerText = formatUsdAmount(currentMined);
         document.getElementById('timerText').innerText = formatTime(timerState.secondsLeft);
         document.getElementById('claimBtn').disabled = true;
@@ -4853,11 +5008,12 @@
       const timerState = syncMiningTimer();
       if (!timerState.ready) return;
       const tr = t();
-      const reward = BASE_REWARD * getEffectiveMiningMultiplier(Date.now());
+      const { cycleReward } = getMiningRates(Date.now());
+      const reward = Number(cycleReward.toFixed(2));
 
       flyDuckFlockToBalance();
 
-      state.balance += reward;
+      state.balance = Number((Number(state.balance || 0) + reward).toFixed(2));
       state.readyToClaim = false;
       state.cycleEndTime = Date.now() + (CYCLE_SECONDS * 1000);
 
@@ -4875,7 +5031,7 @@
 
       saveState();
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      showToast(tr.toastClaimed(reward));
+      showToast(tr.toastClaimed(formatDisplayNumber(reward, 2)));
       updateUI();
     }
 
@@ -5099,7 +5255,7 @@
     }
 
     function setMaxWithdraw() {
-      document.getElementById('withdrawInput').value = state.balance;
+      document.getElementById('withdrawInput').value = Math.floor(Number(state.balance || 0));
     }
 
     function submitWithdraw() {
