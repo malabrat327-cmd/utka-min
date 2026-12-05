@@ -1460,22 +1460,6 @@
       margin-top: 2px;
     }
 
-    .streak-steps-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .streak-step-seg {
-      height: 6px;
-      border-radius: 6px;
-      background: var(--surface-3);
-      transition: background 0.25s ease;
-    }
-
-    .streak-step-seg.filled { background: var(--ink-primary); }
-
     .btn-small {
       padding: 8px 14px;
       border-radius: 10px;
@@ -1958,7 +1942,7 @@
               </svg>
             </div>
 
-            <span class="sector-code-tag" id="barrelSectorTag">С-01 • БАЗА</span>
+            <span class="sector-code-tag" id="barrelSectorTag">С-01 • 3Ч</span>
           </div>
 
           <div class="barrel-readout">
@@ -2188,22 +2172,6 @@
           <button class="btn-primary" style="width: auto; padding: 10px 18px; font-size: 13px;" id="checkinBtn" onclick="dailyCheckIn()">
             ОТМЕТИТЬСЯ (+5)
           </button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-          <div>
-            <div style="font-weight: 800; font-size: 16px;" id="claimStreakTitleText">Серия клеймов подряд</div>
-            <div style="font-size: 12px; color: var(--ink-secondary); margin-top: 3px;" id="claimStreakSubText">3 клейма подряд • 0/3</div>
-            <div class="task-reward">+50 UTYA</div>
-          </div>
-          <button class="btn-small locked" id="claimStreakBtn" type="button">0/3</button>
-        </div>
-        <div class="streak-steps-bar" id="claimStreakStepsBar" aria-hidden="true">
-          <div class="streak-step-seg"></div>
-          <div class="streak-step-seg"></div>
-          <div class="streak-step-seg"></div>
         </div>
       </div>
 
@@ -2634,8 +2602,7 @@
     const SUPPORT_USERNAME = 'utyasuport';
     const SUPPORT_URL = `https://t.me/${SUPPORT_USERNAME}`;
     const BASE_REWARD = 10;
-    const CYCLE_SECONDS = 3 * 60 * 60;
-    const CYCLE_HOURS = CYCLE_SECONDS / 3600;
+    const BASE_CYCLE_SECONDS = 3 * 60 * 60;
     const RECEIVER_TON_ADDRESS = 'UQCt4lue_6eXuVPQyOcrxWNQK-WMN_aFN-zk1uN4Af_V2LJX';
     const WITHDRAW_FEE_TON = 2;
     const MIN_WITHDRAW_UTYA = 2000;
@@ -2648,15 +2615,13 @@
     const CHECKIN_MAX_DAYS = 30;
     const CHECKIN_STEP_UTYA = 5;
     const CHECKIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
-    const CLAIM_STREAK_TARGET = 3;
-    const CLAIM_STREAK_REWARD = 50;
     const WALLET_CONNECT_REWARD = 50;
     const BONUS_CELLS_COUNT = 50;
     const BONUS_ATTEMPT_COOLDOWN_MS = 30 * 60 * 1000;
     const BONUS_MISSED_EXPIRE_MS = 2 * 60 * 60 * 1000;
     const BONUS_FEED_LIMIT = 24;
     const BONUS_FEED_CACHE_KEY = 'utya_bonus_50_feed_v1';
-    const STORAGE_KEY = 'utya_ton_mine_state_v12';
+    const STORAGE_KEY = 'utya_ton_mine_state_v13';
     const TOTAL_USERS_CACHE_KEY = 'utya_total_users_cache_v2';
     const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
     const LANG_KEY = 'utya_lang_v1';
@@ -2665,65 +2630,77 @@
       {
         id: 1,
         code: 'S1',
+        cycleHours: 3,
+        cycleSeconds: 3 * 60 * 60,
+        anytimeClaim: false,
         unlockCost: 0,
         flatSpeedBonus: 0,
         pctSpeedBonus: 0,
         nameRu: 'Мелководье',
         nameEn: 'Shallow Pond',
-        tagRu: 'С-01 • БАЗА',
-        tagEn: 'S-01 • BASE',
-        stateRu: 'Базовый сектор • без бонуса',
-        stateEn: 'Base sector • no bonus',
-        perkRu: 'Базовый',
-        perkEn: 'Base',
+        tagRu: 'С-01 • 3Ч',
+        tagEn: 'S-01 • 3H',
+        stateRu: 'Цикл 3ч • без бонуса',
+        stateEn: '3h cycle • no bonus',
+        perkRu: '3ч • Базовый',
+        perkEn: '3h • Base',
         glyph: '$'
       },
       {
         id: 2,
         code: 'S2',
+        cycleHours: 6,
+        cycleSeconds: 6 * 60 * 60,
+        anytimeClaim: false,
         unlockCost: 100,
         flatSpeedBonus: 0.5,
         pctSpeedBonus: 0,
         nameRu: 'Глубокий бас',
         nameEn: 'Deep Basin',
-        tagRu: 'С-02 • +0.5/Ч',
-        tagEn: 'S-02 • +0.5/H',
-        stateRu: '+0.5 к скорости добычи',
-        stateEn: '+0.5 mining speed',
-        perkRu: '+0.5/ч',
-        perkEn: '+0.5/h',
+        tagRu: 'С-02 • 6Ч',
+        tagEn: 'S-02 • 6H',
+        stateRu: 'Цикл 6ч • +0.5/ч',
+        stateEn: '6h cycle • +0.5/h',
+        perkRu: '6ч • +0.5/ч',
+        perkEn: '6h • +0.5/h',
         glyph: '◈'
       },
       {
         id: 3,
         code: 'S3',
+        cycleHours: 9,
+        cycleSeconds: 9 * 60 * 60,
+        anytimeClaim: false,
         unlockCost: 300,
         flatSpeedBonus: 1,
         pctSpeedBonus: 0,
         nameRu: 'Термальный канал',
         nameEn: 'Thermal Vent',
-        tagRu: 'С-03 • +1/Ч',
-        tagEn: 'S-03 • +1/H',
-        stateRu: '+1 к скорости добычи',
-        stateEn: '+1 mining speed',
-        perkRu: '+1/ч',
-        perkEn: '+1/h',
+        tagRu: 'С-03 • 9Ч',
+        tagEn: 'S-03 • 9H',
+        stateRu: 'Цикл 9ч • +1/ч',
+        stateEn: '9h cycle • +1/h',
+        perkRu: '9ч • +1/ч',
+        perkEn: '9h • +1/h',
         glyph: '✦'
       },
       {
         id: 4,
         code: 'S4',
+        cycleHours: 24,
+        cycleSeconds: 24 * 60 * 60,
+        anytimeClaim: true,
         unlockCost: 500,
         flatSpeedBonus: 0,
         pctSpeedBonus: 1.5,
         nameRu: 'Ядро утят',
         nameEn: 'Core Reactor',
-        tagRu: 'С-04 • +1.5%',
-        tagEn: 'S-04 • +1.5%',
-        stateRu: '+1.5% к скорости добычи',
-        stateEn: '+1.5% mining speed',
-        perkRu: '+1.5%',
-        perkEn: '+1.5%',
+        tagRu: 'С-04 • 24Ч',
+        tagEn: 'S-04 • 24H',
+        stateRu: 'Цикл 24ч • сбор в любое время',
+        stateEn: '24h cycle • anytime claim',
+        perkRu: '24ч • +1.5%',
+        perkEn: '24h • +1.5%',
         glyph: '★'
       }
     ];
@@ -2930,18 +2907,22 @@
       return Boolean(state.unlockedSectors?.[String(sectorId)]);
     }
 
-    function getMiningRates(now = Date.now()) {
+    function getMiningRates(now = Date.now(), sectorOverride = null) {
       const effectiveMult = getEffectiveMiningMultiplier(now);
-      const sector = getActiveSector();
+      const sector = sectorOverride || getActiveSector();
+      const cycleHours = Number(sector.cycleHours || 3);
+      const cycleSeconds = Number(sector.cycleSeconds || cycleHours * 3600);
       const baseCycle = BASE_REWARD * effectiveMult;
-      const baseHourly = baseCycle / CYCLE_HOURS;
+      const baseHourly = baseCycle / (BASE_CYCLE_SECONDS / 3600);
       const flatBonus = Number(sector.flatSpeedBonus || 0);
       const pctMultiplier = 1 + (Number(sector.pctSpeedBonus || 0) / 100);
       const hourlyRate = (baseHourly + flatBonus) * pctMultiplier;
-      const cycleReward = hourlyRate * CYCLE_HOURS;
+      const cycleReward = hourlyRate * cycleHours;
       return {
         effectiveMult,
         sector,
+        cycleHours,
+        cycleSeconds,
         hourlyRate,
         cycleReward
       };
@@ -2970,20 +2951,29 @@
         }
         state.balance -= cost;
         state.unlockedSectors = { ...(state.unlockedSectors || {}), [String(found.id)]: true };
-        state.activeSector = found.id;
-        saveState();
-        triggerBarrelDuckDrop();
-        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        showToast(tr.toastSectorUnlocked(sName, cost));
-        updateUI();
-        return;
       }
 
+      const now = Date.now();
+      const prevTimer = syncMiningTimer(now);
+      const prevProgress = prevTimer.ready ? 1 : prevTimer.progress;
+
       state.activeSector = found.id;
+
+      if (!state.readyToClaim && state.cycleEndTime) {
+        if (prevProgress >= 1) {
+          state.readyToClaim = true;
+          state.cycleEndTime = null;
+        } else {
+          const elapsedRatio = prevProgress;
+          const remainingRatio = Math.max(0, 1 - elapsedRatio);
+          state.cycleEndTime = now + Math.round(remainingRatio * found.cycleSeconds * 1000);
+        }
+      }
+
       saveState();
       triggerBarrelDuckDrop();
-      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      showToast(tr.toastSectorSelected(sName));
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred(isSectorUnlocked(found.id) ? 'light' : 'medium');
+      showToast(tr.toastSectorSelected(sName, found.cycleHours));
       updateUI();
     }
 
@@ -3018,7 +3008,7 @@
       const activeName = currentLang === 'en' ? active.nameEn : active.nameRu;
       const activeTag = currentLang === 'en' ? active.tagEn : active.tagRu;
 
-      if (badgeEl) badgeEl.innerText = `${active.code} • ${activeName.toUpperCase()}`;
+      if (badgeEl) badgeEl.innerText = `${active.code} • ${activeName.toUpperCase()} (${active.cycleHours}${tr.hourShort})`;
       if (tagEl) tagEl.innerText = activeTag;
       if (titleEl) titleEl.innerText = tr.sectorSwitcherTitle;
       if (stageEl) stageEl.innerText = tr.sectorCycleStage(phase, pct);
@@ -3352,13 +3342,13 @@
         htmlLang: 'ru',
         toggleBtn: 'EN',
         topBoostBadge: 'БУСТ ДО 50×',
+        hourShort: 'ч',
         sectorSwitcherTitle: 'Секторы добычи',
         sectorCycleStage: (phase, pct) => `Фаза ${phase}/4 • ${pct}%`,
         sectorActiveLabel: 'АКТИВЕН',
         sectorOpenLabel: 'ОТКРЫТ',
         sectorUnlockPrefix: 'ОТКРЫТЬ',
-        toastSectorSelected: (name) => `Выбран сектор: ${name}`,
-        toastSectorUnlocked: (name, cost) => `Сектор ${name} открыт за ${cost} UTYA!`,
+        toastSectorSelected: (name, hours) => `Сектор «${name}» • цикл ${hours}ч`,
         toastSectorNeedCoins: (cost, name) => `Нужно ${cost} UTYA для открытия «${name}»`,
         hourlySuffix: '/ч',
         connectWallet: 'Подключить TON',
@@ -3381,10 +3371,6 @@
         perClaimLabel: 'За клейм:',
         dailyLabel: 'В день (8×):',
         days7Label: '7 дней:',
-        claimStreakTitle: 'Серия клеймов подряд',
-        claimStreakSub: (cur, target) => `${target} клеймов подряд • ${cur}/${target}`,
-        claimStreakClaimBtn: (reward) => `ЗАБРАТЬ +${reward}`,
-        claimStreakLockedBtn: (cur, target) => `${cur}/${target}`,
         walletConnectTaskTitle: 'Подключение TON-кошелька',
         walletConnectTaskSubConnected: 'Кошелёк подключён — награда доступна',
         walletConnectTaskSubPending: 'Подключите TON-кошелёк, чтобы разблокировать награду',
@@ -3506,8 +3492,7 @@
         withdrawNoWalletStatus: 'Кошелёк не подключён. Оплата не прошла, заявка не создана.',
         withdrawSuccessStatus: 'Оплата подтверждена! Заявка на вывод создана.',
         withdrawCancelledStatus: 'Платёж отменён или не прошёл. Заявка на вывод не создана.',
-        toastClaimed: (reward) => `+${reward} UTYA зачислено! Новый отсчёт 3ч запущен.`,
-        toastClaimStreakReward: (reward) => `+${reward} UTYA за серию из 3 клеймов подряд!`,
+        toastClaimed: (reward, hours) => `+${reward} UTYA зачислено! Новый цикл ${hours}ч запущен.`,
         toastBoostActivated: (name, mult) => `Буст ${name} (${mult}x) активирован!`,
         toastCheckin: (day, reward) => `+${reward} UTYA за ${day}-й день чекина!`,
         toastBonus: (bonus) => `+${bonus} UTYA бонус за покупку буста!`,
@@ -3527,13 +3512,13 @@
         htmlLang: 'en',
         toggleBtn: 'RU',
         topBoostBadge: 'BOOST UP TO 50×',
+        hourShort: 'h',
         sectorSwitcherTitle: 'Mining Sectors',
         sectorCycleStage: (phase, pct) => `Phase ${phase}/4 • ${pct}%`,
         sectorActiveLabel: 'ACTIVE',
         sectorOpenLabel: 'UNLOCKED',
         sectorUnlockPrefix: 'UNLOCK',
-        toastSectorSelected: (name) => `Selected sector: ${name}`,
-        toastSectorUnlocked: (name, cost) => `${name} unlocked for ${cost} UTYA!`,
+        toastSectorSelected: (name, hours) => `Sector "${name}" • ${hours}h cycle`,
         toastSectorNeedCoins: (cost, name) => `Need ${cost} UTYA to unlock "${name}"`,
         hourlySuffix: '/h',
         connectWallet: 'Connect TON',
@@ -3556,10 +3541,6 @@
         perClaimLabel: 'Per claim:',
         dailyLabel: 'Daily (8×):',
         days7Label: '7 days:',
-        claimStreakTitle: 'Claim Streak',
-        claimStreakSub: (cur, target) => `${target} claims in a row • ${cur}/${target}`,
-        claimStreakClaimBtn: (reward) => `CLAIM +${reward}`,
-        claimStreakLockedBtn: (cur, target) => `${cur}/${target}`,
         walletConnectTaskTitle: 'Connect TON Wallet',
         walletConnectTaskSubConnected: 'Wallet connected — reward ready',
         walletConnectTaskSubPending: 'Connect your TON wallet to unlock the reward',
@@ -3681,8 +3662,7 @@
         withdrawNoWalletStatus: 'Wallet is not connected. Payment failed, withdrawal request not created.',
         withdrawSuccessStatus: 'Payment confirmed! Withdrawal request created.',
         withdrawCancelledStatus: 'Payment cancelled or failed. Withdrawal request not created.',
-        toastClaimed: (reward) => `+${reward} UTYA claimed! New 3h cycle started.`,
-        toastClaimStreakReward: (reward) => `+${reward} UTYA for 3 claims in a row!`,
+        toastClaimed: (reward, hours) => `+${reward} UTYA claimed! New ${hours}h cycle started.`,
         toastBoostActivated: (name, mult) => `${name} (${mult}x) boost activated!`,
         toastCheckin: (day, reward) => `+${reward} UTYA for Day ${day} check-in!`,
         toastBonus: (bonus) => `+${bonus} UTYA boost purchase bonus!`,
@@ -3744,8 +3724,6 @@
       lastCheckinAt: null,
       checkinCollapsed: false,
       watchCollapsed: false,
-      claimStreak: 0,
-      claimStreakReady: false,
       withdrawn: 0,
       refEarned: 0,
       activeReferrals: 0,
@@ -4340,48 +4318,6 @@
       }
     }
 
-    function claimStreakReward() {
-      if (!state.claimStreakReady) return;
-      const tr = t();
-      state.balance += CLAIM_STREAK_REWARD;
-      state.claimStreak = 0;
-      state.claimStreakReady = false;
-      saveState();
-      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      showToast(tr.toastClaimStreakReward(CLAIM_STREAK_REWARD));
-      updateUI();
-    }
-
-    function renderClaimStreakUI() {
-      const tr = t();
-      const cur = state.claimStreakReady
-        ? CLAIM_STREAK_TARGET
-        : Math.max(0, Math.min(CLAIM_STREAK_TARGET, Number(state.claimStreak || 0)));
-
-      document.getElementById('claimStreakTitleText').innerText = tr.claimStreakTitle;
-      document.getElementById('claimStreakSubText').innerText = tr.claimStreakSub(cur, CLAIM_STREAK_TARGET);
-
-      const segs = document.querySelectorAll('#claimStreakStepsBar .streak-step-seg');
-      segs.forEach((seg, idx) => {
-        seg.classList.toggle('filled', idx < cur);
-      });
-
-      const btn = document.getElementById('claimStreakBtn');
-      if (!btn) return;
-      if (state.claimStreakReady) {
-        btn.disabled = false;
-        btn.classList.remove('locked', 'done');
-        btn.innerText = tr.claimStreakClaimBtn(CLAIM_STREAK_REWARD);
-        btn.onclick = claimStreakReward;
-      } else {
-        btn.disabled = true;
-        btn.classList.remove('done');
-        btn.classList.add('locked');
-        btn.innerText = tr.claimStreakLockedBtn(cur, CLAIM_STREAK_TARGET);
-        btn.onclick = null;
-      }
-    }
-
     function claimWalletConnectReward() {
       if (!state.walletAddress || state.walletRewardClaimed) return;
       const tr = t();
@@ -4425,26 +4361,35 @@
       }
     }
 
-    function syncMiningTimer() {
+    function syncMiningTimer(now = Date.now()) {
+      const sector = getActiveSector();
+      const cycleSeconds = Number(sector.cycleSeconds || BASE_CYCLE_SECONDS);
+
       if (state.readyToClaim) {
-        return { ready: true, secondsLeft: 0, progress: 1 };
+        return { ready: true, canClaimNow: true, secondsLeft: 0, progress: 1, cycleSeconds };
       }
       if (!state.cycleEndTime || typeof state.cycleEndTime !== 'number') {
         state.readyToClaim = true;
         state.cycleEndTime = null;
-        return { ready: true, secondsLeft: 0, progress: 1 };
+        return { ready: true, canClaimNow: true, secondsLeft: 0, progress: 1, cycleSeconds };
       }
-      const remainingMs = state.cycleEndTime - Date.now();
+      const remainingMs = state.cycleEndTime - now;
       if (remainingMs <= 0) {
         state.readyToClaim = true;
         state.cycleEndTime = null;
         saveState();
-        return { ready: true, secondsLeft: 0, progress: 1 };
+        return { ready: true, canClaimNow: true, secondsLeft: 0, progress: 1, cycleSeconds };
       }
       const secondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
-      const clampedLeft = Math.min(CYCLE_SECONDS, secondsLeft);
-      const progress = Math.max(0, Math.min(1, 1 - (clampedLeft / CYCLE_SECONDS)));
-      return { ready: false, secondsLeft: clampedLeft, progress };
+      const clampedLeft = Math.min(cycleSeconds, secondsLeft);
+      const progress = Math.max(0, Math.min(1, 1 - (clampedLeft / cycleSeconds)));
+      return {
+        ready: false,
+        canClaimNow: Boolean(sector.anytimeClaim),
+        secondsLeft: clampedLeft,
+        progress,
+        cycleSeconds
+      };
     }
 
     function extractStartParam() {
@@ -5007,6 +4952,7 @@
     function loadSavedState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('utya_ton_mine_state_v12')
           || localStorage.getItem('utya_ton_mine_state_v11')
           || localStorage.getItem('utya_ton_mine_state_v10')
           || localStorage.getItem('utya_ton_mine_state_v9')
@@ -5040,8 +4986,6 @@
           lastCheckinAt: parsedLastCheckinAt,
           checkinCollapsed: Boolean(parsed.checkinCollapsed),
           watchCollapsed: Boolean(parsed.watchCollapsed),
-          claimStreak: Number(parsed.claimStreak || 0),
-          claimStreakReady: Boolean(parsed.claimStreakReady),
           claimedBonusFromRefs: parsed.claimedBonusFromRefs || {},
           adWatchedCount: Number(parsed.adWatchedCount || 0),
           adEarnedUtya: Number(parsed.adEarnedUtya || 0),
@@ -5084,8 +5028,6 @@
           lastCheckinAt: state.lastCheckinAt,
           checkinCollapsed: state.checkinCollapsed,
           watchCollapsed: state.watchCollapsed,
-          claimStreak: state.claimStreak,
-          claimStreakReady: state.claimStreakReady,
           withdrawn: state.withdrawn,
           refEarned: state.refEarned,
           activeReferrals: state.activeReferrals,
@@ -5254,8 +5196,7 @@
       syncBonusState(now, null);
       syncAdFlockCooldown(now);
       const effectivePlan = getEffectivePlanLabel(now);
-      const { effectiveMult, hourlyRate, cycleReward } = getMiningRates(now);
-      const claimRewardDisplay = formatDisplayNumber(cycleReward, 2);
+      const { effectiveMult, sector, hourlyRate, cycleReward } = getMiningRates(now);
       const hourlyRateDisplay = formatDisplayNumber(hourlyRate, 2);
 
       syncDailyCheckinCooldown();
@@ -5268,7 +5209,6 @@
       document.getElementById('currentPlanBadge').innerText = effectivePlan;
       document.getElementById('multiplierText').innerText = `${effectiveMult}x`;
       document.getElementById('hourlyRateText').innerText = `+${hourlyRateDisplay}${tr.hourlySuffix}`;
-      document.getElementById('claimBtnAmount').innerText = claimRewardDisplay;
 
       const minedMultBadge = document.getElementById('minedMultBadge');
       if (minedMultBadge) {
@@ -5278,7 +5218,7 @@
       const oilFill = document.getElementById('oilCycleFill');
       const barrelFillRect = document.getElementById('barrelFillRect');
       const minedPctEl = document.getElementById('minedCyclePct');
-      const timerState = syncMiningTimer();
+      const timerState = syncMiningTimer(now);
 
       const fillPct = timerState.ready ? 1 : timerState.progress;
       const pctInt = Math.max(0, Math.min(100, Math.round(fillPct * 100)));
@@ -5293,27 +5233,28 @@
         minedPctEl.innerText = `${pctInt}%`;
       }
 
+      const accruedAmount = timerState.ready ? cycleReward : (cycleReward * timerState.progress);
+      const accruedDisplay = formatDisplayNumber(accruedAmount, 2);
+
+      document.getElementById('minedAmount').innerText = accruedDisplay;
+      document.getElementById('minedUsd').innerText = formatUsdAmount(accruedAmount);
+      document.getElementById('claimBtnAmount').innerText = accruedDisplay;
+
       if (timerState.ready) {
-        document.getElementById('minedAmount').innerText = claimRewardDisplay;
-        document.getElementById('minedUsd').innerText = formatUsdAmount(cycleReward);
         document.getElementById('timerText').innerText = tr.readyText;
         document.getElementById('claimBtn').disabled = false;
-        if (oilFill) oilFill.style.width = '100%';
       } else {
-        const currentMined = cycleReward * timerState.progress;
-        document.getElementById('minedAmount').innerText = formatDisplayNumber(currentMined, 2);
-        document.getElementById('minedUsd').innerText = formatUsdAmount(currentMined);
         document.getElementById('timerText').innerText = formatTime(timerState.secondsLeft);
-        document.getElementById('claimBtn').disabled = true;
-        if (oilFill) oilFill.style.width = `${pctInt}%`;
+        document.getElementById('claimBtn').disabled = !timerState.canClaimNow;
       }
+
+      if (oilFill) oilFill.style.width = `${pctInt}%`;
 
       renderBonusTicker();
       renderSectorsUI(fillPct);
       renderAdFlockUI();
       renderBonusGridUI();
       renderCheckinUI();
-      renderClaimStreakUI();
       renderWalletConnectTaskUI();
       renderReferralsUI();
       renderWithdrawHistory();
@@ -5330,33 +5271,27 @@
     }
 
     function claimTokens() {
-      const timerState = syncMiningTimer();
-      if (!timerState.ready) return;
+      const now = Date.now();
+      const timerState = syncMiningTimer(now);
+      if (!timerState.ready && !timerState.canClaimNow) return;
+
       const tr = t();
-      const { cycleReward } = getMiningRates(Date.now());
-      const reward = Number(cycleReward.toFixed(2));
+      const { sector, cycleReward } = getMiningRates(now);
+      const rawReward = timerState.ready ? cycleReward : (cycleReward * timerState.progress);
+      const reward = Number(rawReward.toFixed(2));
+      if (reward <= 0) return;
 
       flyDuckFlockToBalance();
 
       state.balance = Number((Number(state.balance || 0) + reward).toFixed(2));
       state.readyToClaim = false;
-      state.cycleEndTime = Date.now() + (CYCLE_SECONDS * 1000);
-
-      if (!state.claimStreakReady) {
-        const nextStreak = Number(state.claimStreak || 0) + 1;
-        if (nextStreak >= CLAIM_STREAK_TARGET) {
-          state.claimStreak = CLAIM_STREAK_TARGET;
-          state.claimStreakReady = true;
-        } else {
-          state.claimStreak = nextStreak;
-        }
-      }
+      state.cycleEndTime = now + (sector.cycleSeconds * 1000);
 
       activateIncomingReferralOnFirstClaim(user);
 
       saveState();
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      showToast(tr.toastClaimed(formatDisplayNumber(reward, 2)));
+      showToast(tr.toastClaimed(formatDisplayNumber(reward, 2), sector.cycleHours));
       updateUI();
     }
 
