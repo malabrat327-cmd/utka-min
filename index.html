@@ -2246,21 +2246,21 @@
       <div class="card" style="margin-bottom: 12px;">
         <div class="ad-flock-header">
           <div>
-            <div class="ad-flock-title" id="adFlockTitle">15 утёнков за рекламу</div>
-            <div class="ad-flock-sub" id="adFlockSubtitle">Посмотрите 15 реклам AdsGram и заберите 100 UTYA. Следующий круг откроется через 3 часа.</div>
+            <div class="ad-flock-title" id="adFlockTitle">5 утёнков за рекламу</div>
+            <div class="ad-flock-sub" id="adFlockSubtitle">Посмотрите 5 реклам AdsGram и заберите 100 UTYA. Следующий показ пяти просмотров доступен через 6 часов.</div>
           </div>
-          <div class="ad-flock-counter" id="adFlockCounter">0 / 15</div>
+          <div class="ad-flock-counter" id="adFlockCounter">0 / 5</div>
         </div>
 
         <div class="ad-ducks-grid" id="adDucksGrid"></div>
 
         <div class="ad-flock-footer">
-          <span id="adFlockRewardHint">Награда за 15 просмотров: <b>100 UTYA</b></span>
+          <span id="adFlockRewardHint">Награда за 5 просмотров: <b>100 UTYA</b></span>
           <span class="ad-flock-timer" id="adFlockCooldownText"></span>
         </div>
 
         <button class="btn-primary" id="adFlockActionBtn" type="button" onclick="handleAdFlockAction()">
-          СМОТРЕТЬ РЕКЛАМУ (0/15)
+          СМОТРЕТЬ РЕКЛАМУ (0/5)
         </button>
       </div>
 
@@ -2668,9 +2668,9 @@
     const REFERRAL_REWARD_UTYA = 75;
     const FIREBASE_DB_URL = 'https://utya-ton-mine-default-rtdb.europe-west1.firebasedatabase.app';
     const ADSGRAM_BLOCK_ID = '63669';
-    const AD_FLOCK_TARGET = 15;
+    const AD_FLOCK_TARGET = 5;
     const AD_FLOCK_REWARD_UTYA = 100;
-    const AD_FLOCK_COOLDOWN_MS = 3 * 60 * 60 * 1000;
+    const AD_FLOCK_COOLDOWN_MS = 6 * 60 * 60 * 1000;
     const CHECKIN_MAX_DAYS = 30;
     const CHECKIN_STEP_UTYA = 5;
     const CHECKIN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -3488,17 +3488,17 @@
         navBonus: 'Бонус',
         navInvite: 'Друзья',
         navWallet: 'Кошелёк',
-        adFlockTitle: '15 утёнков за рекламу',
-        adFlockSubtitle: 'Посмотрите 15 реклам AdsGram и заберите 100 UTYA. Следующий круг откроется через 3 часа.',
-        adFlockRewardHintHtml: 'Награда за 15 просмотров: <b>100 UTYA</b>',
-        adFlockNextInPrefix: 'Следующий круг через:',
+        adFlockTitle: '5 утёнков за рекламу',
+        adFlockSubtitle: 'Посмотрите 5 реклам AdsGram и заберите 100 UTYA. Следующий показ пяти просмотров доступен через 6 часов.',
+        adFlockRewardHintHtml: 'Награда за 5 просмотров: <b>100 UTYA</b>',
+        adFlockNextInPrefix: 'Следующие 5 просмотров через:',
         adFlockReadyText: 'Готово к просмотру',
         adFlockWatchBtn: (cur, target) => `СМОТРЕТЬ РЕКЛАМУ (${cur}/${target})`,
         adFlockClaimBtn: (reward) => `ЗАБРАТЬ +${reward} UTYA`,
         adFlockCooldownBtn: (clock) => `ЧЕРЕЗ ${clock}`,
         toastAdStepDone: (cur, target) => `Просмотр засчитан! Утёнок ${cur}/${target}`,
-        toastAdRewardClaimed: (reward) => `+${reward} UTYA зачислено! Следующий круг через 3 часа.`,
-        toastAdCooldown: 'Следующий круг рекламы откроется через 3 часа',
+        toastAdRewardClaimed: (reward) => `+${reward} UTYA зачислено! Следующие 5 просмотров через 6 часов.`,
+        toastAdCooldown: 'Следующий показ пяти просмотров доступен через 6 часов',
         toastAdNotCompleted: 'Реклама не досмотрена до конца',
         toastAdUnavailable: 'Реклама AdsGram сейчас недоступна, попробуйте позже',
         bonusTabTitle: 'Бонусное поле',
@@ -3658,17 +3658,17 @@
         navBonus: 'Bonus',
         navInvite: 'Invite',
         navWallet: 'Wallet',
-        adFlockTitle: '15 Ducks for Ads',
-        adFlockSubtitle: 'Watch 15 AdsGram ads and claim 100 UTYA. Next round unlocks in 3 hours.',
-        adFlockRewardHintHtml: 'Reward for 15 views: <b>100 UTYA</b>',
-        adFlockNextInPrefix: 'Next round in:',
+        adFlockTitle: '5 Ducks for Ads',
+        adFlockSubtitle: 'Watch 5 AdsGram ads and claim 100 UTYA. The next set of 5 views unlocks in 6 hours.',
+        adFlockRewardHintHtml: 'Reward for 5 views: <b>100 UTYA</b>',
+        adFlockNextInPrefix: 'Next 5 views in:',
         adFlockReadyText: 'Ready to watch',
         adFlockWatchBtn: (cur, target) => `WATCH AD (${cur}/${target})`,
         adFlockClaimBtn: (reward) => `CLAIM +${reward} UTYA`,
         adFlockCooldownBtn: (clock) => `IN ${clock}`,
         toastAdStepDone: (cur, target) => `Ad counted! Duck ${cur}/${target}`,
-        toastAdRewardClaimed: (reward) => `+${reward} UTYA claimed! Next round in 3 hours.`,
-        toastAdCooldown: 'Next ad round unlocks in 3 hours',
+        toastAdRewardClaimed: (reward) => `+${reward} UTYA claimed! Next 5 views in 6 hours.`,
+        toastAdCooldown: 'Next set of 5 ad views unlocks in 6 hours',
         toastAdNotCompleted: 'Ad was not completed',
         toastAdUnavailable: 'AdsGram ad is unavailable right now, try again later',
         bonusTabTitle: 'Bonus Grid',
@@ -3838,7 +3838,7 @@
       const now = Date.now();
       const cd = syncAdFlockCooldown(now);
       const cur = Math.max(0, Math.min(AD_FLOCK_TARGET, Number(state.adFlockProgress || 0)));
-      const completed15 = !cd.coolingDown && cur >= AD_FLOCK_TARGET;
+      const completedCycle = !cd.coolingDown && cur >= AD_FLOCK_TARGET;
 
       const titleEl = document.getElementById('adFlockTitle');
       const subEl = document.getElementById('adFlockSubtitle');
@@ -3882,7 +3882,7 @@
         } else if (cd.coolingDown) {
           btnEl.disabled = true;
           btnEl.innerText = tr.adFlockCooldownBtn(formatDurationClock(cd.msLeft));
-        } else if (completed15) {
+        } else if (completedCycle) {
           btnEl.disabled = false;
           btnEl.innerText = tr.adFlockClaimBtn(AD_FLOCK_REWARD_UTYA);
         } else {
@@ -3944,6 +3944,9 @@
         const nextCount = Math.min(AD_FLOCK_TARGET, Number(state.adFlockProgress || 0) + 1);
         state.adFlockProgress = nextCount;
         state.adWatchedCount = Number(state.adWatchedCount || 0) + 1;
+        if (nextCount >= AD_FLOCK_TARGET) {
+          state.adFlockCooldownUntil = now + AD_FLOCK_COOLDOWN_MS;
+        }
         saveState();
 
         if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
