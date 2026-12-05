@@ -2680,37 +2680,73 @@
       '.nav-item'
     ].join(', ');
 
-    let pressStartX = 0;
-    let pressStartY = 0;
-    let pressMoved = false;
+    const TAP_MAX_MOVE_PX = 6;
+    const TAP_MAX_DURATION_MS = 350;
+    let activeTap = null;
 
-    document.addEventListener('touchstart', (event) => {
-      const touch = event.touches && event.touches[0];
-      if (!touch) return;
-      pressStartX = touch.clientX;
-      pressStartY = touch.clientY;
-      pressMoved = false;
-    }, { passive: true, capture: true });
+    function getEligibleButton(target) {
+      if (!(target instanceof Element)) return null;
+      const btn = target.closest(CLICKABLE_BUTTON_SELECTOR);
+      if (!btn) return null;
+      if (btn.matches(':disabled') || btn.classList.contains('locked')) return null;
+      return btn;
+    }
 
-    document.addEventListener('touchmove', (event) => {
-      const touch = event.touches && event.touches[0];
-      if (!touch) return;
-      if (Math.abs(touch.clientX - pressStartX) > 10 || Math.abs(touch.clientY - pressStartY) > 10) {
-        pressMoved = true;
-      }
-    }, { passive: true, capture: true });
+    document.addEventListener('pointerdown', (event) => {
+      if (!event.isTrusted) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
 
-    document.addEventListener('click', (event) => {
-      if (!event.isTrusted || pressMoved) {
-        pressMoved = false;
+      const btn = getEligibleButton(event.target);
+      if (!btn) {
+        activeTap = null;
         return;
       }
-      const target = event.target instanceof Element
-        ? event.target.closest(CLICKABLE_BUTTON_SELECTOR)
-        : null;
-      if (!target) return;
-      if (target.matches(':disabled') || target.classList.contains('locked')) return;
-      playButtonClickSound();
+
+      activeTap = {
+        pointerId: event.pointerId,
+        btn,
+        startX: event.clientX,
+        startY: event.clientY,
+        startTime: performance.now(),
+        cancelled: false
+      };
+    }, { passive: true, capture: true });
+
+    document.addEventListener('pointermove', (event) => {
+      if (!activeTap || activeTap.pointerId !== event.pointerId || activeTap.cancelled) return;
+      const dx = Math.abs(event.clientX - activeTap.startX);
+      const dy = Math.abs(event.clientY - activeTap.startY);
+      if (dx > TAP_MAX_MOVE_PX || dy > TAP_MAX_MOVE_PX) {
+        activeTap.cancelled = true;
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('scroll', () => {
+      if (activeTap) {
+        activeTap.cancelled = true;
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('pointercancel', (event) => {
+      if (activeTap && activeTap.pointerId === event.pointerId) {
+        activeTap = null;
+      }
+    }, { passive: true, capture: true });
+
+    document.addEventListener('pointerup', (event) => {
+      if (!activeTap || activeTap.pointerId !== event.pointerId) return;
+      const tap = activeTap;
+      activeTap = null;
+
+      if (!event.isTrusted || tap.cancelled) return;
+      const elapsed = performance.now() - tap.startTime;
+      const dx = Math.abs(event.clientX - tap.startX);
+      const dy = Math.abs(event.clientY - tap.startY);
+      const endBtn = getEligibleButton(event.target);
+
+      if (elapsed <= TAP_MAX_DURATION_MS && dx <= TAP_MAX_MOVE_PX && dy <= TAP_MAX_MOVE_PX && endBtn === tap.btn) {
+        playButtonClickSound();
+      }
     }, { passive: true, capture: true });
 
     const TOKEN_CONTRACT_ADDRESS = 'EQBaCgUwOoc6gHCNln_oJzb0mVs79YG7wYoavh-o1ItaneLA';
@@ -5667,12 +5703,19 @@
           ]
         });
 
+        if (order.amount > state.balance) {
+          statusEl.style.color = 'var(--ink-secondary)';
+          statusEl.innerText = tr.toastNoFunds;
+          return;
+        }
+
         state.balance -= order.amount;
-        state.withdrawn += order.amount;
+        state.withdrawn = (state.withdrawn || 0) + order.amount;
         state.withdrawals.unshift({
           amount: order.amount,
           feeTon: order.feeTon,
-          date: new Date().toLocaleString('ru-RU')
+          date: new Date().toLocaleString(currentLang === 'en' ? 'en-US' : 'ru-RU'),
+          status: 'pending'
         });
 
         document.getElementById('withdrawInput').value = '';
@@ -5696,34 +5739,31 @@
     }
 
     function dailyCheckIn() {
-      const tr = t();
       syncDailyCheckinCooldown();
+      const tr = t();
       const completedDays = Math.max(0, Math.min(CHECKIN_MAX_DAYS, Number(state.streak || 0)));
       if (state.dailyCheckedIn || completedDays >= CHECKIN_MAX_DAYS) return;
 
       const nextDay = completedDays + 1;
       const reward = getCheckinDayReward(nextDay);
-
       state.streak = nextDay;
-      state.lastCheckinAt = Date.now();
       state.dailyCheckedIn = true;
+      state.lastCheckinAt = Date.now();
       state.balance += reward;
       saveState();
-
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       showToast(tr.toastCheckin(nextDay, reward));
       updateUI();
     }
 
     function setMaxWithdraw() {
-      document.getElementById('withdrawInput').value = Math.floor(Number(state.balance || 0));
+      document.getElementById('withdrawInput').value = Math.floor(state.balance);
     }
 
     function submitWithdraw() {
       const tr = t();
-      const inputEl = document.getElementById('withdrawInput');
-      const amount = Number(inputEl.value);
-      if (!amount || amount < MIN_WITHDRAW_UTYA) {
+      const amount = parseFloat(document.getElementById('withdrawInput').value);
+      if (isNaN(amount) || amount < MIN_WITHDRAW_UTYA) {
         showToast(tr.toastMinWithdraw);
         return;
       }
@@ -5734,29 +5774,39 @@
       openWithdrawPaymentModal(amount);
     }
 
+    function getMyReferralLink() {
+      const uid = user?.id || '123456';
+      return buildReferralLink(uid);
+    }
+
     function copyRefLink() {
       const tr = t();
-      const refLink = buildReferralLink(user?.id || '123456');
-      navigator.clipboard?.writeText(refLink).catch(() => {});
+      const link = getMyReferralLink();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).catch(() => {});
+      }
       showToast(tr.toastRefCopied);
     }
 
     function shareRefLink() {
       const tr = t();
-      const refLink = buildReferralLink(user?.id || '123456');
-      const text = encodeURIComponent(`${tr.toastShareText}\n${INVITE_PREVIEW_IMAGE}`);
-      const url = encodeURIComponent(refLink);
-      tg.openTelegramLink(`https://t.me/share/url?url=${url}&text=${text}`);
+      const link = getMyReferralLink();
+      const text = `${tr.toastShareText}\n${INVITE_PREVIEW_IMAGE}`;
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(shareUrl);
+      } else {
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
+      }
     }
 
     function copyContractAddress() {
       const tr = t();
-      navigator.clipboard?.writeText(TOKEN_CONTRACT_ADDRESS).catch(() => {});
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(TOKEN_CONTRACT_ADDRESS).catch(() => {});
+      }
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
       showToast(tr.contractCopied);
-    }
-
-    function refreshMarket(showFeedback = false) {
-      fetchLiveTokenPrice(showFeedback);
     }
 
     async function connectWallet() {
@@ -5765,67 +5815,72 @@
         showToast(tr.toastOpenInTg);
         return;
       }
-      if (tonConnectUI.account) {
-        await tonConnectUI.disconnect();
-        state.walletAddress = null;
-        syncWalletLabels();
-      } else {
-        await tonConnectUI.openModal();
+      try {
+        if (tonConnectUI.account) {
+          await tonConnectUI.disconnect();
+        } else {
+          await tonConnectUI.openModal();
+        }
+      } catch (e) {
+        console.log('Wallet modal error');
       }
     }
 
+    function scrollToBoosts() {
+      switchTab('home');
+      setTimeout(() => {
+        document.getElementById('boostsSection')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    }
+
     function switchTab(tabName, el) {
-      document.querySelectorAll('.tab-view').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
       document.getElementById(`tab-${tabName}`)?.classList.add('active');
 
-      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       const targetNav = el || document.querySelector(`.nav-item[data-tab="${tabName}"]`);
       if (targetNav) targetNav.classList.add('active');
 
       if (tabName === 'bonus') {
         syncBonusState(Date.now(), 'tab');
-        syncAdFlockCooldown(Date.now());
         syncBonus50FeedFromFirebase();
-        updateUI();
-      } else if (tabName === 'invite') {
-        syncReferralsFromFirebase(user);
-        renderReferralsUI();
-      } else if (tabName === 'earn') {
-        renderCheckinUI();
-        renderWalletConnectTaskUI();
-        applyBoostPurchaseTaskStates();
       }
+      if (tabName === 'invite') {
+        syncReferralsFromFirebase(user);
+      }
+      registerAndSyncTotalUsers(user);
+      updateUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function scrollToBoosts() {
-      const homeTab = document.getElementById('tab-home');
-      if (homeTab && !homeTab.classList.contains('active')) {
-        switchTab('home');
-        setTimeout(() => {
-          document.getElementById('boostsSection')?.scrollIntoView({ behavior: 'smooth' });
-        }, 120);
-        return;
-      }
-      document.getElementById('boostsSection')?.scrollIntoView({ behavior: 'smooth' });
+    function refreshMarket(showFeedback = false) {
+      fetchLiveTokenPrice(showFeedback);
     }
+
+    setInterval(() => {
+      syncBonusState(Date.now(), 'tick');
+      syncAdFlockCooldown(Date.now());
+      updateUI();
+    }, 1000);
+
+    setInterval(() => {
+      fetchLiveTokenPrice(false);
+    }, 60000);
+
+    setInterval(() => {
+      syncReferralsFromFirebase(user);
+      syncBonus50FeedFromFirebase();
+    }, 20000);
+
+    setInterval(() => {
+      registerAndSyncTotalUsers(user);
+    }, 45000);
 
     initBlurrySnow();
     applyStaticTranslations();
     renderTokenMarket();
     updateUI();
     fetchLiveTokenPrice(false);
-
-    setInterval(() => {
-      const now = Date.now();
-      syncBonusState(now, 'tick');
-      syncAdFlockCooldown(now);
-      updateUI();
-    }, 1000);
-    setInterval(() => fetchLiveTokenPrice(false), 60000);
-    setInterval(() => syncReferralsFromFirebase(user), 25000);
-    setInterval(() => syncBonus50FeedFromFirebase(), 15000);
-    setInterval(() => registerAndSyncTotalUsers(user), 60000);
   </script>
 </body>
 </html>
