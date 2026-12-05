@@ -2595,6 +2595,65 @@
     tg.ready();
     tg.expand();
 
+    let buttonAudioCtx = null;
+
+    function playButtonClickSound() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        if (!buttonAudioCtx) {
+          buttonAudioCtx = new AudioContextClass();
+        }
+        if (buttonAudioCtx.state === 'suspended') {
+          buttonAudioCtx.resume().catch(() => {});
+        }
+
+        const now = buttonAudioCtx.currentTime;
+        const osc = buttonAudioCtx.createOscillator();
+        const gain = buttonAudioCtx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.048);
+
+        osc.connect(gain);
+        gain.connect(buttonAudioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.05);
+      } catch (e) {}
+    }
+
+    const CLICKABLE_BUTTON_SELECTOR = [
+      'button',
+      '.btn-primary',
+      '.btn-secondary',
+      '.btn-small',
+      '.btn-dex',
+      '.plan-price-btn',
+      '.pay-cancel-btn',
+      '.wallet-pill',
+      '.lang-toggle-btn',
+      '.support-btn',
+      '.bonus-cell',
+      '.sector-chip',
+      '.nav-item'
+    ].join(', ');
+
+    document.addEventListener('pointerdown', (event) => {
+      const target = event.target instanceof Element
+        ? event.target.closest(CLICKABLE_BUTTON_SELECTOR)
+        : null;
+      if (!target) return;
+      if (target.matches(':disabled') || target.classList.contains('locked')) return;
+      playButtonClickSound();
+    }, { passive: true, capture: true });
+
     const TOKEN_CONTRACT_ADDRESS = 'EQBaCgUwOoc6gHCNln_oJzb0mVs79YG7wYoavh-o1ItaneLA';
     const INVITE_PREVIEW_IMAGE = 'https://malabrat327-cmd.github.io/utya-ton-mine/1796191153925.jpg';
     const BOT_USERNAME = 'UtyaTonMineBot';
@@ -2978,6 +3037,7 @@
     }
 
     function handleBarrelTap() {
+      playButtonClickSound();
       const barrel = document.getElementById('barrelBox');
       if (barrel) {
         barrel.classList.remove('is-shaking');
