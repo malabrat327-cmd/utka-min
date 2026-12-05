@@ -5703,21 +5703,20 @@
           ]
         });
 
-        if (order.amount > state.balance) {
+        const amount = Number(order.amount);
+        if (amount < MIN_WITHDRAW_UTYA || amount > state.balance) {
           statusEl.style.color = 'var(--ink-secondary)';
           statusEl.innerText = tr.toastNoFunds;
           return;
         }
 
-        state.balance -= order.amount;
-        state.withdrawn = (state.withdrawn || 0) + order.amount;
+        state.balance -= amount;
+        state.withdrawn += amount;
         state.withdrawals.unshift({
-          amount: order.amount,
+          amount,
           feeTon: order.feeTon,
-          date: new Date().toLocaleString(currentLang === 'en' ? 'en-US' : 'ru-RU'),
-          status: 'pending'
+          date: new Date().toLocaleString(currentLang === 'en' ? 'en-US' : 'ru-RU')
         });
-
         document.getElementById('withdrawInput').value = '';
         saveState();
         updateUI();
@@ -5746,11 +5745,14 @@
 
       const nextDay = completedDays + 1;
       const reward = getCheckinDayReward(nextDay);
+      const now = Date.now();
+
       state.streak = nextDay;
+      state.lastCheckinAt = now;
       state.dailyCheckedIn = true;
-      state.lastCheckinAt = Date.now();
       state.balance += reward;
       saveState();
+
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       showToast(tr.toastCheckin(nextDay, reward));
       updateUI();
@@ -5762,8 +5764,8 @@
 
     function submitWithdraw() {
       const tr = t();
-      const amount = parseFloat(document.getElementById('withdrawInput').value);
-      if (isNaN(amount) || amount < MIN_WITHDRAW_UTYA) {
+      const amount = Number(document.getElementById('withdrawInput').value);
+      if (!amount || amount < MIN_WITHDRAW_UTYA) {
         showToast(tr.toastMinWithdraw);
         return;
       }
@@ -5774,39 +5776,23 @@
       openWithdrawPaymentModal(amount);
     }
 
-    function getMyReferralLink() {
-      const uid = user?.id || '123456';
-      return buildReferralLink(uid);
+    function copyContractAddress() {
+      navigator.clipboard?.writeText(TOKEN_CONTRACT_ADDRESS).catch(() => {});
+      showToast(t().contractCopied);
     }
 
     function copyRefLink() {
-      const tr = t();
-      const link = getMyReferralLink();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).catch(() => {});
-      }
-      showToast(tr.toastRefCopied);
+      const refLink = buildReferralLink(user?.id || '123456');
+      navigator.clipboard?.writeText(refLink).catch(() => {});
+      showToast(t().toastRefCopied);
     }
 
     function shareRefLink() {
       const tr = t();
-      const link = getMyReferralLink();
-      const text = `${tr.toastShareText}\n${INVITE_PREVIEW_IMAGE}`;
-      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
-      if (tg && typeof tg.openTelegramLink === 'function') {
-        tg.openTelegramLink(shareUrl);
-      } else {
-        window.open(shareUrl, '_blank', 'noopener,noreferrer');
-      }
-    }
-
-    function copyContractAddress() {
-      const tr = t();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(TOKEN_CONTRACT_ADDRESS).catch(() => {});
-      }
-      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      showToast(tr.contractCopied);
+      const refLink = buildReferralLink(user?.id || '123456');
+      const text = encodeURIComponent(`${tr.toastShareText}\n${INVITE_PREVIEW_IMAGE}`);
+      const url = encodeURIComponent(refLink);
+      window.open(`https://t.me/share/url?url=${url}&text=${text}`, '_blank');
     }
 
     async function connectWallet() {
@@ -5815,72 +5801,69 @@
         showToast(tr.toastOpenInTg);
         return;
       }
-      try {
-        if (tonConnectUI.account) {
-          await tonConnectUI.disconnect();
-        } else {
-          await tonConnectUI.openModal();
-        }
-      } catch (e) {
-        console.log('Wallet modal error');
+      if (tonConnectUI.account) {
+        await tonConnectUI.disconnect();
+        state.walletAddress = null;
+        syncWalletLabels();
+      } else {
+        await tonConnectUI.openModal();
       }
+    }
+
+    function switchTab(tabName, navEl) {
+      document.querySelectorAll('.tab-view').forEach(tab => tab.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      const targetNav = navEl || document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+      if (targetNav) targetNav.classList.add('active');
+
+      if (tabName === 'bonus') {
+        syncBonusState(Date.now(), 'tab');
+        syncAdFlockCooldown(Date.now());
+        syncBonus50FeedFromFirebase();
+      } else if (tabName === 'invite') {
+        syncReferralsFromFirebase(user);
+      }
+
+      updateUI();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function scrollToBoosts() {
       switchTab('home');
       setTimeout(() => {
         document.getElementById('boostsSection')?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    }
-
-    function switchTab(tabName, el) {
-      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`)?.classList.add('active');
-
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      const targetNav = el || document.querySelector(`.nav-item[data-tab="${tabName}"]`);
-      if (targetNav) targetNav.classList.add('active');
-
-      if (tabName === 'bonus') {
-        syncBonusState(Date.now(), 'tab');
-        syncBonus50FeedFromFirebase();
-      }
-      if (tabName === 'invite') {
-        syncReferralsFromFirebase(user);
-      }
-      registerAndSyncTotalUsers(user);
-      updateUI();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 80);
     }
 
     function refreshMarket(showFeedback = false) {
       fetchLiveTokenPrice(showFeedback);
     }
 
+    applyStaticTranslations();
+    renderTokenMarket();
+    fetchLiveTokenPrice(false);
+    initBlurrySnow();
+    updateUI();
+
     setInterval(() => {
-      syncBonusState(Date.now(), 'tick');
-      syncAdFlockCooldown(Date.now());
+      const now = Date.now();
+      syncBonusState(now, 'tick');
+      syncAdFlockCooldown(now);
       updateUI();
     }, 1000);
 
     setInterval(() => {
-      fetchLiveTokenPrice(false);
-    }, 60000);
+      triggerBarrelDuckDrop();
+    }, 2000);
 
     setInterval(() => {
+      fetchLiveTokenPrice(false);
       syncReferralsFromFirebase(user);
       syncBonus50FeedFromFirebase();
-    }, 20000);
-
-    setInterval(() => {
       registerAndSyncTotalUsers(user);
-    }, 45000);
-
-    initBlurrySnow();
-    applyStaticTranslations();
-    renderTokenMarket();
-    updateUI();
-    fetchLiveTokenPrice(false);
+    }, 30000);
   </script>
 </body>
 </html>
