@@ -390,20 +390,21 @@
     }
 
     .barrel-stage {
-      background: var(--bg-pure);
+      background: linear-gradient(180deg, rgba(16, 16, 18, 0.96) 0%, rgba(4, 4, 5, 0.98) 100%);
       border: 1px solid var(--border-subtle);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 12px;
       margin-bottom: 12px;
       display: grid;
-      grid-template-columns: 126px 1fr;
+      grid-template-columns: 122px minmax(0, 1fr);
       gap: 12px;
       align-items: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .barrel-visual {
-      width: 126px;
-      height: 116px;
+      width: 122px;
+      height: 122px;
       background: var(--surface-1);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
@@ -521,56 +522,143 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
+      background: rgba(14, 14, 16, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 11px;
+    }
+
+    .mined-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .mined-label {
-      font-size: 11px;
-      letter-spacing: 1.4px;
+      font-size: 10px;
+      letter-spacing: 1.3px;
       color: var(--ink-secondary);
-      font-weight: 700;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .mined-mult-pill {
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      color: var(--ink-bright);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .mined-amount-row {
       display: flex;
       align-items: baseline;
+      justify-content: space-between;
       gap: 6px;
+      min-width: 0;
     }
 
     .mined-amount {
-      font-size: 32px;
-      font-weight: 800;
+      font-size: 30px;
+      font-weight: 900;
       color: var(--ink-bright);
       line-height: 1.05;
+      letter-spacing: -0.6px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .mined-ticker {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 800;
-      color: var(--ink-secondary);
+      letter-spacing: 0.6px;
+      color: var(--ink-primary);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 7px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .mined-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
     }
 
     .mined-usd {
-      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
       color: var(--ink-secondary);
-      margin-bottom: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .mined-pct-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink-bright);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .oil-cycle-track {
       width: 100%;
-      height: 8px;
-      background: var(--surface-3);
-      border: 1px solid var(--border-subtle);
+      height: 12px;
+      background: var(--bg-pure);
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
+      padding: 2px;
       overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
     }
 
     .oil-cycle-fill {
       height: 100%;
       width: 100%;
-      background: var(--ink-bright);
+      min-width: 6%;
+      background: linear-gradient(90deg, #9ca3af 0%, #e5e7eb 55%, #ffffff 100%);
       border-radius: 999px;
-      transition: width 0.4s linear;
+      position: relative;
+      overflow: hidden;
+      transition: width 0.35s ease;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.28);
+    }
+
+    .oil-cycle-fill::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -60%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0) 100%);
+      animation: oilShimmer 2.4s ease-in-out infinite;
+    }
+
+    @keyframes oilShimmer {
+      0% { left: -60%; }
+      100% { left: 130%; }
     }
 
     .sector-switcher-box {
@@ -1874,12 +1962,18 @@
           </div>
 
           <div class="barrel-readout">
-            <div class="mined-label" id="minedLabelText">ДОБЫТО</div>
+            <div class="mined-top-meta">
+              <div class="mined-label" id="minedLabelText">ДОБЫТО</div>
+              <span class="mined-mult-pill" id="minedMultBadge">1×</span>
+            </div>
             <div class="mined-amount-row">
               <div class="mined-amount" id="minedAmount">10</div>
               <div class="mined-ticker">UTYA</div>
             </div>
-            <div class="mined-usd">≈ $<span id="minedUsd">0.00</span></div>
+            <div class="mined-sub-row">
+              <div class="mined-usd">≈ $<span id="minedUsd">0.00</span></div>
+              <div class="mined-pct-label" id="minedCyclePct">100%</div>
+            </div>
             <div class="oil-cycle-track" aria-hidden="true">
               <div class="oil-cycle-fill" id="oilCycleFill"></div>
             </div>
@@ -5176,16 +5270,27 @@
       document.getElementById('hourlyRateText').innerText = `+${hourlyRateDisplay}${tr.hourlySuffix}`;
       document.getElementById('claimBtnAmount').innerText = claimRewardDisplay;
 
+      const minedMultBadge = document.getElementById('minedMultBadge');
+      if (minedMultBadge) {
+        minedMultBadge.innerText = `${effectiveMult}×`;
+      }
+
       const oilFill = document.getElementById('oilCycleFill');
       const barrelFillRect = document.getElementById('barrelFillRect');
+      const minedPctEl = document.getElementById('minedCyclePct');
       const timerState = syncMiningTimer();
 
       const fillPct = timerState.ready ? 1 : timerState.progress;
+      const pctInt = Math.max(0, Math.min(100, Math.round(fillPct * 100)));
       const barrelBodyHeight = 64;
       const filledHeight = Math.round(barrelBodyHeight * fillPct);
       if (barrelFillRect) {
         barrelFillRect.setAttribute('y', String(28 + (barrelBodyHeight - filledHeight)));
         barrelFillRect.setAttribute('height', String(filledHeight));
+      }
+
+      if (minedPctEl) {
+        minedPctEl.innerText = `${pctInt}%`;
       }
 
       if (timerState.ready) {
@@ -5200,7 +5305,7 @@
         document.getElementById('minedUsd').innerText = formatUsdAmount(currentMined);
         document.getElementById('timerText').innerText = formatTime(timerState.secondsLeft);
         document.getElementById('claimBtn').disabled = true;
-        if (oilFill) oilFill.style.width = `${Math.round(timerState.progress * 100)}%`;
+        if (oilFill) oilFill.style.width = `${pctInt}%`;
       }
 
       renderBonusTicker();
