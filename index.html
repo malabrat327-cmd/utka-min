@@ -326,7 +326,7 @@
       color: var(--ink-secondary);
     }
 
-    .badge-level {
+    .badge-sector {
       background: var(--surface-2);
       border: 1px solid var(--border-strong);
       color: var(--ink-bright);
@@ -371,7 +371,7 @@
       border-color: var(--border-bright);
     }
 
-    .tap-hint-tag {
+    .sector-code-tag {
       position: absolute;
       bottom: 5px;
       left: 50%;
@@ -387,25 +387,6 @@
       white-space: nowrap;
       z-index: 4;
       pointer-events: none;
-    }
-
-    .floating-tap-gain {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      color: var(--ink-bright);
-      font-size: 11px;
-      font-weight: 800;
-      pointer-events: none;
-      z-index: 5;
-      animation: tapFloatUp 0.65s ease-out forwards;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-    }
-
-    @keyframes tapFloatUp {
-      0% { opacity: 0; transform: translateY(4px) scale(0.9); }
-      25% { opacity: 1; transform: translateY(0) scale(1.05); }
-      100% { opacity: 0; transform: translateY(-18px) scale(0.95); }
     }
 
     .dropping-duck {
@@ -442,9 +423,14 @@
       transform-origin: 50% 88%;
       position: relative;
       z-index: 2;
+      transition: transform 0.2s ease, filter 0.2s ease;
     }
 
     .barrel-box.is-shaking { animation: barrelShake 0.42s ease-in-out; }
+
+    .barrel-box.sector-mode-2 { transform: scale(1.03); }
+    .barrel-box.sector-mode-3 { transform: scale(1.05); filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.14)); }
+    .barrel-box.sector-mode-4 { transform: scale(1.07); filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.24)); }
 
     @keyframes barrelShake {
       0% { transform: rotate(0deg) scale(1); }
@@ -537,28 +523,77 @@
       transition: width 0.4s linear;
     }
 
-    .rig-upgrade-strip {
-      background: var(--surface-2);
+    .sector-switcher-box {
+      background: var(--surface-1);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
-      padding: 10px 12px;
+      padding: 10px;
       margin-bottom: 12px;
+    }
+
+    .sector-switcher-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      font-weight: 700;
     }
 
-    .rig-upgrade-title {
+    .sector-switcher-head b {
+      color: var(--ink-bright);
       font-size: 12px;
-      font-weight: 800;
+    }
+
+    .sector-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+
+    .sector-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      padding: 8px 9px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink-secondary);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .sector-chip:active {
+      transform: scale(0.98);
+    }
+
+    .sector-chip.active {
+      background: var(--surface-active);
+      border-color: var(--border-bright);
       color: var(--ink-bright);
     }
 
-    .rig-upgrade-meta {
+    .sector-chip-name {
       font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sector-chip-state {
+      font-size: 10px;
       color: var(--ink-secondary);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sector-chip.active .sector-chip-state {
+      color: var(--ink-primary);
     }
 
     .status-pills {
@@ -1720,25 +1755,28 @@
       <div class="card mining-card">
         <div class="mining-badges">
           <div class="badge badge-free" id="currentPlanBadge">FREE 1X</div>
-          <div class="badge badge-level" id="rigLevelBadge">LVL 1</div>
+          <div class="badge badge-sector" id="activeSectorBadge">S1 • POND</div>
           <div class="badge badge-boost" onclick="scrollToBoosts()" id="topBoostBadge">БУСТ ДО 50×</div>
         </div>
 
         <div class="barrel-stage" id="barrelStage">
-          <div class="barrel-visual" id="barrelVisual" onclick="handleBarrelTap()" title="Tap">
+          <div class="barrel-visual" id="barrelVisual" onclick="handleBarrelTap()" title="Sector">
             <div class="dropping-duck" id="droppingDuck">
               <svg width="22" height="22"><use href="#utya-duck"/></svg>
             </div>
 
-            <div class="barrel-box" id="barrelBox">
+            <div class="barrel-box sector-mode-1" id="barrelBox">
               <svg class="barrel-svg" viewBox="0 0 120 112" fill="none">
                 <line x1="16" y1="100" x2="104" y2="100" stroke="#ffffff" stroke-width="1.8" opacity="0.35" stroke-linecap="round"/>
 
                 <g clip-path="url(#barrelFillClip)">
                   <rect id="barrelFillRect" x="24" y="28" width="72" height="64" fill="#ffffff" opacity="0.16"/>
+                  <line id="barrelMidRib" x1="25" y1="60" x2="95" y2="60" stroke="#ffffff" stroke-width="1.2" opacity="0.22" stroke-dasharray="3 3" style="display:none"/>
+                  <line id="barrelUpperRib" x1="27" y1="44" x2="93" y2="44" stroke="#ffffff" stroke-width="1.2" opacity="0.28" style="display:none"/>
+                  <line id="barrelLowerRib" x1="27" y1="76" x2="93" y2="76" stroke="#ffffff" stroke-width="1.2" opacity="0.28" style="display:none"/>
                 </g>
 
-                <path d="M35 28 H85 C93 47 93 73 85 92 H35 C27 73 27 47 35 28 Z" fill="rgba(18, 18, 18, 0.45)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+                <path id="barrelShellPath" d="M35 28 H85 C93 47 93 73 85 92 H35 C27 73 27 47 35 28 Z" fill="rgba(18, 18, 18, 0.45)" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
 
                 <ellipse cx="60" cy="28" rx="25" ry="5.5" fill="#090909" stroke="#ffffff" stroke-width="2"/>
                 <rect x="51" y="26.5" width="18" height="3" rx="1.5" fill="#ffffff"/>
@@ -1746,11 +1784,11 @@
                 <path d="M31 44 Q60 48 89 44" stroke="#d4d4d8" stroke-width="2.1" stroke-linecap="round"/>
                 <path d="M31 76 Q60 80 89 76" stroke="#d4d4d8" stroke-width="2.1" stroke-linecap="round"/>
 
-                <text x="60" y="67" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">$</text>
+                <text id="barrelGlyphText" x="60" y="67" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">$</text>
               </svg>
             </div>
 
-            <span class="tap-hint-tag" id="barrelTapTag">TAP +1 UTYA</span>
+            <span class="sector-code-tag" id="barrelSectorTag">SEC-01 • CALM</span>
           </div>
 
           <div class="barrel-readout">
@@ -1766,12 +1804,12 @@
           </div>
         </div>
 
-        <div class="rig-upgrade-strip">
-          <div>
-            <div class="rig-upgrade-title" id="rigUpgradeTitle">Прокачка установки • Ур. 1</div>
-            <div class="rig-upgrade-meta" id="rigUpgradeMeta">Тап: +1 UTYA, -3с цикла • Цикл: +0 UTYA</div>
+        <div class="sector-switcher-box">
+          <div class="sector-switcher-head">
+            <span id="sectorSwitcherTitle">Секторы добычи</span>
+            <b id="sectorCycleStageText">Фаза 1/4 • 0%</b>
           </div>
-          <button class="btn-small" id="rigUpgradeBtn" type="button" onclick="upgradeMiningRig()">LVL UP (100)</button>
+          <div class="sector-grid-4" id="sectorGrid4"></div>
         </div>
 
         <div class="status-pills">
@@ -2439,10 +2477,17 @@
     const BONUS_CELLS_COUNT = 50;
     const BONUS_ATTEMPT_COOLDOWN_MS = 30 * 60 * 1000;
     const BONUS_MISSED_EXPIRE_MS = 2 * 60 * 60 * 1000;
-    const STORAGE_KEY = 'utya_ton_mine_state_v10';
+    const STORAGE_KEY = 'utya_ton_mine_state_v11';
     const TOTAL_USERS_CACHE_KEY = 'utya_total_users_cache_v2';
     const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
     const LANG_KEY = 'utya_lang_v1';
+
+    const MINING_SECTORS = [
+      { id: 1, code: 'S1', nameRu: 'Мелководье', nameEn: 'Shallow Pond', tagRu: 'С-01 • ШТИЛЬ', tagEn: 'S-01 • CALM', stateRu: 'Тихий приток утят', stateEn: 'Calm duck inflow', glyph: '$' },
+      { id: 2, code: 'S2', nameRu: 'Глубокий бас', nameEn: 'Deep Basin', tagRu: 'С-02 • НАПОР', tagEn: 'S-02 • FLOW', stateRu: 'Стабильный поток', stateEn: 'Steady current', glyph: '◈' },
+      { id: 3, code: 'S3', nameRu: 'Термальный канал', nameEn: 'Thermal Vent', tagRu: 'С-03 • ТЯГА', tagEn: 'S-03 • VENT', stateRu: 'Усиленная циркуляция', stateEn: 'Boosted circulation', glyph: '✦' },
+      { id: 4, code: 'S4', nameRu: 'Ядро утят', nameEn: 'Core Reactor', tagRu: 'С-04 • ЯДРО', tagEn: 'S-04 • CORE', stateRu: 'Пиковый контур цикла', stateEn: 'Peak cycle loop', glyph: '★' }
+    ];
 
     let adsgramController = null;
     let isAdShowing = false;
@@ -2490,86 +2535,85 @@
       return `${y}-${m}-${day}`;
     }
 
-    function getRigLevel() {
-      return Math.max(1, Number(state.rigLevel || 1));
+    function getActiveSector() {
+      const idx = Math.max(0, Math.min(MINING_SECTORS.length - 1, Number(state.activeSector || 1) - 1));
+      return MINING_SECTORS[idx];
     }
 
-    function getTapGainAmount() {
-      return getRigLevel();
-    }
-
-    function getTapTimeReductionSeconds() {
-      return 2 + getRigLevel();
-    }
-
-    function getRigCycleBonusUtya() {
-      return (getRigLevel() - 1) * 5;
-    }
-
-    function getRigUpgradeCost(level = getRigLevel()) {
-      return 100 * level * level;
-    }
-
-    function getClaimRewardAmount(now = Date.now()) {
-      const effectiveMult = getEffectiveMiningMultiplier(now);
-      return (BASE_REWARD + getRigCycleBonusUtya()) * effectiveMult;
-    }
-
-    function spawnFloatingTapGain(text) {
-      const visual = document.getElementById('barrelVisual');
-      if (!visual) return;
-      const el = document.createElement('span');
-      el.className = 'floating-tap-gain';
-      el.innerText = text;
-      visual.appendChild(el);
-      setTimeout(() => el.remove(), 680);
+    function selectMiningSector(sectorId) {
+      const found = MINING_SECTORS.find(s => s.id === Number(sectorId));
+      if (!found) return;
+      state.activeSector = found.id;
+      saveState();
+      triggerBarrelDuckDrop();
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+      showToast(t().toastSectorSelected(currentLang === 'en' ? found.nameEn : found.nameRu));
+      updateUI();
     }
 
     function handleBarrelTap() {
-      const tr = t();
-      const tapGain = getTapGainAmount();
-      const timeCutSec = getTapTimeReductionSeconds();
-      state.balance += tapGain;
-      state.totalTaps = Number(state.totalTaps || 0) + 1;
-
       const barrel = document.getElementById('barrelBox');
       if (barrel) {
         barrel.classList.remove('is-shaking');
         void barrel.offsetWidth;
         barrel.classList.add('is-shaking');
       }
-
-      if (!state.readyToClaim && state.cycleEndTime) {
-        const nextEnd = Number(state.cycleEndTime) - (timeCutSec * 1000);
-        if (nextEnd <= Date.now()) {
-          state.readyToClaim = true;
-          state.cycleEndTime = null;
-          showToast(tr.toastTapCycleReady(tapGain));
-        } else {
-          state.cycleEndTime = nextEnd;
-        }
-      }
-
-      spawnFloatingTapGain(`+${tapGain}`);
-      saveState();
+      triggerBarrelDuckDrop();
       if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-      updateUI();
     }
 
-    function upgradeMiningRig() {
+    function renderSectorsUI(progress) {
       const tr = t();
-      const curLevel = getRigLevel();
-      const cost = getRigUpgradeCost(curLevel);
-      if (state.balance < cost) {
-        showToast(tr.toastNeedForUpgrade(cost));
-        return;
+      const active = getActiveSector();
+      const phase = Math.max(1, Math.min(4, Math.floor(Number(progress || 0) * 4) + (progress >= 1 ? 0 : 1)));
+      const pct = Math.max(0, Math.min(100, Math.round(Number(progress || 0) * 100)));
+
+      const badgeEl = document.getElementById('activeSectorBadge');
+      const tagEl = document.getElementById('barrelSectorTag');
+      const titleEl = document.getElementById('sectorSwitcherTitle');
+      const stageEl = document.getElementById('sectorCycleStageText');
+      const gridEl = document.getElementById('sectorGrid4');
+      const boxEl = document.getElementById('barrelBox');
+      const glyphEl = document.getElementById('barrelGlyphText');
+      const midRib = document.getElementById('barrelMidRib');
+      const upperRib = document.getElementById('barrelUpperRib');
+      const lowerRib = document.getElementById('barrelLowerRib');
+
+      const activeName = currentLang === 'en' ? active.nameEn : active.nameRu;
+      const activeTag = currentLang === 'en' ? active.tagEn : active.tagRu;
+
+      if (badgeEl) badgeEl.innerText = `${active.code} • ${activeName.toUpperCase()}`;
+      if (tagEl) tagEl.innerText = activeTag;
+      if (titleEl) titleEl.innerText = tr.sectorSwitcherTitle;
+      if (stageEl) stageEl.innerText = tr.sectorCycleStage(phase, pct);
+
+      if (boxEl) {
+        boxEl.classList.remove('sector-mode-1', 'sector-mode-2', 'sector-mode-3', 'sector-mode-4');
+        boxEl.classList.add(`sector-mode-${active.id}`);
       }
-      state.balance -= cost;
-      state.rigLevel = curLevel + 1;
-      saveState();
-      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      showToast(tr.toastRigUpgraded(state.rigLevel));
-      updateUI();
+      if (glyphEl) {
+        glyphEl.textContent = active.glyph;
+      }
+      if (midRib) midRib.style.display = active.id >= 2 ? 'block' : 'none';
+      if (upperRib) upperRib.style.display = active.id >= 3 ? 'block' : 'none';
+      if (lowerRib) lowerRib.style.display = active.id >= 3 ? 'block' : 'none';
+
+      if (gridEl) {
+        gridEl.innerHTML = MINING_SECTORS.map(sec => {
+          const isAct = sec.id === active.id;
+          const sName = currentLang === 'en' ? sec.nameEn : sec.nameRu;
+          const sState = currentLang === 'en' ? sec.stateEn : sec.stateRu;
+          return `
+            <button type="button" class="sector-chip ${isAct ? 'active' : ''}" onclick="selectMiningSector(${sec.id})">
+              <div class="sector-chip-name">
+                <span>${sec.code} • ${escapeHtml(sName)}</span>
+                <span>${isAct ? '●' : '○'}</span>
+              </div>
+              <div class="sector-chip-state">${escapeHtml(sState)}</div>
+            </button>
+          `;
+        }).join('');
+      }
     }
 
     function renderTotalUsersUI() {
@@ -2706,9 +2750,6 @@
     }
 
     function triggerBarrelDuckDrop() {
-      const timerState = syncMiningTimer();
-      if (timerState.ready) return;
-
       const homeTab = document.getElementById('tab-home');
       if (homeTab && !homeTab.classList.contains('active')) return;
 
@@ -2869,14 +2910,9 @@
         brandStripTag: 'UTYA TON MINE',
         brandStripMeta: 'ЦИКЛЫ 3Ч • БУСТЫ TON',
         topBoostBadge: 'БУСТ ДО 50×',
-        rigLevelPrefix: 'УР.',
-        rigTapTag: (tap) => `ТАП +${tap} UTYA`,
-        rigUpgradeTitle: (lvl) => `Прокачка установки • Ур. ${lvl}`,
-        rigUpgradeMeta: (tap, cutSec, bonusUtya) => `Тап: +${tap} UTYA, -${cutSec}с цикла • Цикл: +${bonusUtya} UTYA`,
-        rigUpgradeBtn: (cost) => `УР. UP (${cost})`,
-        toastTapCycleReady: (tap) => `+${tap} UTYA! Цикл ускорен — можно забрать клейм.`,
-        toastNeedForUpgrade: (cost) => `Нужно ${cost} UTYA для прокачки уровня`,
-        toastRigUpgraded: (lvl) => `Установка прокачана до уровня ${lvl}!`,
+        sectorSwitcherTitle: 'Секторы добычи',
+        sectorCycleStage: (phase, pct) => `Фаза ${phase}/4 • ${pct}%`,
+        toastSectorSelected: (name) => `Выбран сектор: ${name}`,
         hourlySuffix: '/ч',
         connectWallet: 'Подключить TON',
         disconnectWallet: 'Отключить',
@@ -3046,14 +3082,9 @@
         brandStripTag: 'UTYA TON MINE',
         brandStripMeta: '3H CYCLES • TON BOOSTS',
         topBoostBadge: 'BOOST UP TO 50×',
-        rigLevelPrefix: 'LVL',
-        rigTapTag: (tap) => `TAP +${tap} UTYA`,
-        rigUpgradeTitle: (lvl) => `Rig Upgrade • Lv. ${lvl}`,
-        rigUpgradeMeta: (tap, cutSec, bonusUtya) => `Tap: +${tap} UTYA, -${cutSec}s cycle • Cycle: +${bonusUtya} UTYA`,
-        rigUpgradeBtn: (cost) => `LVL UP (${cost})`,
-        toastTapCycleReady: (tap) => `+${tap} UTYA! Cycle accelerated — ready to claim.`,
-        toastNeedForUpgrade: (cost) => `Need ${cost} UTYA to upgrade rig level`,
-        toastRigUpgraded: (lvl) => `Mining rig upgraded to level ${lvl}!`,
+        sectorSwitcherTitle: 'Mining Sectors',
+        sectorCycleStage: (phase, pct) => `Phase ${phase}/4 • ${pct}%`,
+        toastSectorSelected: (name) => `Selected sector: ${name}`,
         hourlySuffix: '/h',
         connectWallet: 'Connect TON',
         disconnectWallet: 'Disconnect',
@@ -3253,8 +3284,7 @@
       balance: 0,
       multiplier: 1,
       planName: 'FREE 1X',
-      rigLevel: 1,
-      totalTaps: 0,
+      activeSector: 1,
       readyToClaim: true,
       cycleEndTime: null,
       walletAddress: null,
@@ -4522,6 +4552,7 @@
     function loadSavedState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY)
+          || localStorage.getItem('utya_ton_mine_state_v10')
           || localStorage.getItem('utya_ton_mine_state_v9')
           || localStorage.getItem('utya_ton_mine_state_v8')
           || localStorage.getItem('utya_ton_mine_state_v7')
@@ -4539,8 +4570,7 @@
         state = {
           ...state,
           ...parsed,
-          rigLevel: Math.max(1, Number(parsed.rigLevel || 1)),
-          totalTaps: Math.max(0, Number(parsed.totalTaps || 0)),
+          activeSector: Math.max(1, Math.min(MINING_SECTORS.length, Number(parsed.activeSector || 1))),
           walletRewardClaimed: Boolean(parsed.walletRewardClaimed),
           streak: Math.max(0, Math.min(CHECKIN_MAX_DAYS, Number(parsed.streak || 0))),
           lastCheckinAt: parsedLastCheckinAt,
@@ -4581,8 +4611,7 @@
           balance: state.balance,
           multiplier: state.multiplier,
           planName: state.planName,
-          rigLevel: state.rigLevel,
-          totalTaps: state.totalTaps,
+          activeSector: state.activeSector,
           readyToClaim: state.readyToClaim,
           cycleEndTime: state.cycleEndTime,
           walletRewardClaimed: state.walletRewardClaimed,
@@ -4758,12 +4787,7 @@
       syncAdFlockCooldown(now);
       const effectiveMult = getEffectiveMiningMultiplier(now);
       const effectivePlan = getEffectivePlanLabel(now);
-      const rigLevel = getRigLevel();
-      const tapGain = getTapGainAmount();
-      const cutSec = getTapTimeReductionSeconds();
-      const rigBonusUtya = getRigCycleBonusUtya();
-      const upgradeCost = getRigUpgradeCost(rigLevel);
-      const claimReward = getClaimRewardAmount(now);
+      const claimReward = BASE_REWARD * effectiveMult;
       const hourlyRate = Number((claimReward / 3).toFixed(1));
 
       syncDailyCheckinCooldown();
@@ -4774,17 +4798,6 @@
       document.getElementById('totalWithdrawn').innerText = `${state.withdrawn.toLocaleString('ru-RU')} UTYA`;
 
       document.getElementById('currentPlanBadge').innerText = effectivePlan;
-      document.getElementById('rigLevelBadge').innerText = `${tr.rigLevelPrefix} ${rigLevel}`;
-      document.getElementById('barrelTapTag').innerText = tr.rigTapTag(tapGain);
-      document.getElementById('rigUpgradeTitle').innerText = tr.rigUpgradeTitle(rigLevel);
-      document.getElementById('rigUpgradeMeta').innerText = tr.rigUpgradeMeta(tapGain, cutSec, rigBonusUtya);
-
-      const upgBtn = document.getElementById('rigUpgradeBtn');
-      if (upgBtn) {
-        upgBtn.innerText = tr.rigUpgradeBtn(upgradeCost);
-        upgBtn.disabled = state.balance < upgradeCost;
-      }
-
       document.getElementById('multiplierText').innerText = `${effectiveMult}x`;
       document.getElementById('hourlyRateText').innerText = `+${hourlyRate}${tr.hourlySuffix}`;
       document.getElementById('claimBtnAmount').innerText = claimReward;
@@ -4816,6 +4829,7 @@
         if (oilFill) oilFill.style.width = `${Math.round(timerState.progress * 100)}%`;
       }
 
+      renderSectorsUI(fillPct);
       renderAdFlockUI();
       renderBonusGridUI();
       renderCheckinUI();
@@ -4839,7 +4853,7 @@
       const timerState = syncMiningTimer();
       if (!timerState.ready) return;
       const tr = t();
-      const reward = getClaimRewardAmount(Date.now());
+      const reward = BASE_REWARD * getEffectiveMiningMultiplier(Date.now());
 
       flyDuckFlockToBalance();
 
