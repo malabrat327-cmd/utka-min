@@ -250,26 +250,76 @@
 
     .brand-strip {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      background: rgba(9, 9, 9, 0.9);
+      background: rgba(9, 9, 9, 0.92);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
-      padding: 8px 12px;
+      padding: 8px 10px;
       margin-bottom: 12px;
       font-size: 11px;
+      overflow: hidden;
+      position: relative;
+      min-height: 34px;
     }
 
-    .brand-tag {
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      color: var(--ink-primary);
+    .ticker-viewport {
+      width: 100%;
+      overflow: hidden;
+      position: relative;
+      mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
     }
 
-    .brand-meta {
+    .ticker-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+      animation: bonusTickerScroll 24s linear infinite;
+    }
+
+    .brand-strip:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    .ticker-chunk {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding-right: 14px;
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       color: var(--ink-secondary);
       font-weight: 600;
+    }
+
+    .ticker-user {
+      color: var(--ink-bright);
+      font-weight: 800;
+    }
+
+    .ticker-prize {
+      color: var(--ink-primary);
+      font-weight: 700;
+    }
+
+    .ticker-bomb {
+      color: #fca5a5;
+      font-weight: 800;
+    }
+
+    .ticker-sep {
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    @keyframes bonusTickerScroll {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
     }
 
     .tab-view {
@@ -549,7 +599,7 @@
 
     .sector-grid-4 {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 7px;
     }
 
@@ -561,6 +611,11 @@
       text-align: left;
       cursor: pointer;
       color: var(--ink-secondary);
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
     }
 
@@ -585,12 +640,24 @@
       justify-content: space-between;
       align-items: center;
       gap: 4px;
+      min-width: 0;
+    }
+
+    .sector-chip-title-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .sector-chip-status-glyph {
+      flex-shrink: 0;
     }
 
     .sector-chip-state {
       font-size: 10px;
       color: var(--ink-secondary);
-      margin-top: 2px;
+      margin-top: 3px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -601,9 +668,9 @@
       font-weight: 800;
       color: var(--ink-primary);
       margin-top: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.25;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .sector-chip.active .sector-chip-state {
@@ -1760,9 +1827,10 @@
 
   <main class="container">
 
-    <div class="brand-strip">
-      <span class="brand-tag" id="brandStripTag">UTYA TON MINE</span>
-      <span class="brand-meta" id="brandStripMeta">ЦИКЛЫ 3Ч • БУСТЫ TON</span>
+    <div class="brand-strip" id="bonusTickerFrame" onclick="switchTab('bonus')">
+      <div class="ticker-viewport">
+        <div class="ticker-track" id="bonusTickerTrack"></div>
+      </div>
     </div>
 
     <section id="tab-home" class="tab-view active">
@@ -2492,6 +2560,8 @@
     const BONUS_CELLS_COUNT = 50;
     const BONUS_ATTEMPT_COOLDOWN_MS = 30 * 60 * 1000;
     const BONUS_MISSED_EXPIRE_MS = 2 * 60 * 60 * 1000;
+    const BONUS_FEED_LIMIT = 24;
+    const BONUS_FEED_CACHE_KEY = 'utya_bonus_50_feed_v1';
     const STORAGE_KEY = 'utya_ton_mine_state_v12';
     const TOTAL_USERS_CACHE_KEY = 'utya_total_users_cache_v2';
     const ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -2566,6 +2636,7 @@
 
     let adsgramController = null;
     let isAdShowing = false;
+    let bonus50Feed = [];
 
     let firebaseReferralSummary = {
       active: 0,
@@ -2600,6 +2671,151 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function getCurrentActorLabel(tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user) {
+      const uname = String(tgUser?.username || '').trim().replace(/^@+/, '');
+      if (uname) return `@${uname}`;
+      const fullName = [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ').trim();
+      if (fullName) return fullName;
+      if (tgUser?.id) return `ID:${tgUser.id}`;
+      return currentLang === 'en' ? '@player' : '@игрок';
+    }
+
+    function formatBonusOutcomeText(outcome, lang = currentLang) {
+      if (!outcome || typeof outcome !== 'object') {
+        return lang === 'en' ? 'Bomb' : 'Бомба';
+      }
+      if (outcome.type === 'bomb') {
+        return lang === 'en' ? 'Bomb' : 'Бомба';
+      }
+      if (outcome.type === 'coins') {
+        return `+${Number(outcome.coins || 0)} UTYA`;
+      }
+      if (outcome.type === 'boost_1h') {
+        return lang === 'en' ? '3x • 1h' : '3x • 1ч';
+      }
+      if (outcome.type === 'boost_9h') {
+        return lang === 'en' ? '3x • 9h' : '3x • 9ч';
+      }
+      return lang === 'en' ? 'Bomb' : 'Бомба';
+    }
+
+    function loadCachedBonusFeed() {
+      try {
+        const raw = localStorage.getItem(BONUS_FEED_CACHE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCachedBonusFeed(list) {
+      try {
+        localStorage.setItem(BONUS_FEED_CACHE_KEY, JSON.stringify((list || []).slice(0, BONUS_FEED_LIMIT)));
+      } catch (e) {}
+    }
+
+    function renderBonusTicker() {
+      const track = document.getElementById('bonusTickerTrack');
+      if (!track) return;
+
+      const list = Array.isArray(bonus50Feed) && bonus50Feed.length > 0
+        ? bonus50Feed.slice(0, BONUS_FEED_LIMIT)
+        : [];
+
+      const tr = t();
+      if (list.length === 0) {
+        const emptyText = currentLang === 'en'
+          ? '50-cell bonus feed is live — open a cell in Bonus'
+          : 'Лента бонуса (50 ячеек) активна — откройте ячейку в «Бонус»';
+        const singleChunk = `
+          <div class="ticker-chunk">
+            <span class="ticker-item"><span class="ticker-user">${escapeHtml(tr.bonusTabTitle)}</span>: <span class="ticker-prize">${escapeHtml(emptyText)}</span></span>
+            <span class="ticker-sep">•</span>
+            <span class="ticker-item"><span class="ticker-user">${escapeHtml(tr.bonusTabTitle)}</span>: <span class="ticker-prize">${escapeHtml(emptyText)}</span></span>
+          </div>
+        `;
+        track.innerHTML = singleChunk + singleChunk;
+        return;
+      }
+
+      const itemsHtml = list.map(entry => {
+        const userLabel = escapeHtml(entry.user || '@player');
+        const cellPart = entry.cell ? ` #${Number(entry.cell)}` : '';
+        const isBomb = entry.kind === 'bomb';
+        const outcomeText = escapeHtml(
+          entry.customLabel || formatBonusOutcomeText({ type: entry.kind, coins: entry.coins }, currentLang)
+        );
+        const prizeClass = isBomb ? 'ticker-bomb' : 'ticker-prize';
+        return `
+          <span class="ticker-item">
+            <span class="ticker-user">${userLabel}</span>${escapeHtml(cellPart)}
+            <span class="${prizeClass}">${outcomeText}</span>
+          </span>
+        `;
+      }).join('<span class="ticker-sep">•</span>');
+
+      const chunk = `<div class="ticker-chunk">${itemsHtml}<span class="ticker-sep">•</span></div>`;
+      track.innerHTML = chunk + chunk;
+    }
+
+    async function publishBonus50FeedEntry(cellNumber, outcome, tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user) {
+      const entry = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        user: getCurrentActorLabel(tgUser),
+        cell: Number(cellNumber || 0) || null,
+        kind: outcome?.type || 'bomb',
+        coins: Number(outcome?.coins || 0),
+        createdAt: Date.now()
+      };
+
+      bonus50Feed = [entry, ...bonus50Feed.filter(x => x.id !== entry.id)].slice(0, BONUS_FEED_LIMIT);
+      saveCachedBonusFeed(bonus50Feed);
+      renderBonusTicker();
+
+      const baseUrl = getFirebaseBaseUrl();
+      if (!baseUrl) return;
+
+      try {
+        await fetch(`${baseUrl}/utya_bonus_feed/${encodeURIComponent(entry.id)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+      } catch (e) {}
+    }
+
+    async function syncBonus50FeedFromFirebase() {
+      const baseUrl = getFirebaseBaseUrl();
+      if (!baseUrl) return;
+
+      try {
+        const res = await fetch(`${baseUrl}/utya_bonus_feed.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== 'object') return;
+
+        const remoteItems = Object.entries(data)
+          .map(([key, item]) => {
+            if (!item || typeof item !== 'object') return null;
+            return {
+              id: String(item.id || key),
+              user: String(item.user || '@player'),
+              cell: Number(item.cell || 0) || null,
+              kind: String(item.kind || 'bomb'),
+              coins: Number(item.coins || 0),
+              createdAt: Number(item.createdAt || 0)
+            };
+          })
+          .filter(Boolean);
+
+        remoteItems.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        bonus50Feed = remoteItems.slice(0, BONUS_FEED_LIMIT);
+        saveCachedBonusFeed(bonus50Feed);
+        renderBonusTicker();
+      } catch (e) {}
     }
 
     function getLocalDayKey(ts = Date.now()) {
@@ -2734,13 +2950,13 @@
           const statusGlyph = isAct ? '●' : (unlocked ? '○' : '🔒');
           const costLine = unlocked
             ? (isAct ? `${tr.sectorActiveLabel} • ${sPerk}` : `${tr.sectorOpenLabel} • ${sPerk}`)
-            : `${tr.sectorUnlockPrefix}: ${sec.unlockCost} UTYA (${sPerk})`;
+            : `${tr.sectorUnlockPrefix}: ${sec.unlockCost} (${sPerk})`;
 
           return `
             <button type="button" class="sector-chip ${isAct ? 'active' : ''} ${!unlocked ? 'locked-sector' : ''}" onclick="selectMiningSector(${sec.id})">
               <div class="sector-chip-name">
-                <span>${sec.code} • ${escapeHtml(sName)}</span>
-                <span>${statusGlyph}</span>
+                <span class="sector-chip-title-text">${sec.code} • ${escapeHtml(sName)}</span>
+                <span class="sector-chip-status-glyph">${statusGlyph}</span>
               </div>
               <div class="sector-chip-state">${escapeHtml(sState)}</div>
               <div class="sector-chip-cost">${escapeHtml(costLine)}</div>
@@ -3041,8 +3257,6 @@
       ru: {
         htmlLang: 'ru',
         toggleBtn: 'EN',
-        brandStripTag: 'UTYA TON MINE',
-        brandStripMeta: 'ЦИКЛЫ 3Ч • БУСТЫ TON',
         topBoostBadge: 'БУСТ ДО 50×',
         sectorSwitcherTitle: 'Секторы добычи',
         sectorCycleStage: (phase, pct) => `Фаза ${phase}/4 • ${pct}%`,
@@ -3218,8 +3432,6 @@
       en: {
         htmlLang: 'en',
         toggleBtn: 'RU',
-        brandStripTag: 'UTYA TON MINE',
-        brandStripMeta: '3H CYCLES • TON BOOSTS',
         topBoostBadge: 'BOOST UP TO 50×',
         sectorSwitcherTitle: 'Mining Sectors',
         sectorCycleStage: (phase, pct) => `Phase ${phase}/4 • ${pct}%`,
@@ -3906,6 +4118,7 @@
         const coins = Number(cell.coins || 0);
         state.balance += coins;
         saveState();
+        publishBonus50FeedEntry(index + 1, { type: 'coins', coins }, user);
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         showToast(tr.toastBonusCoins(coins));
       } else if (cell.type === 'boost_1h') {
@@ -3914,6 +4127,7 @@
         state.bonusTempBoostUntil = Math.max(currentUntil, now) + duration;
         state.bonusTempBoostLabel = 'BONUS 3X • 1H';
         saveState();
+        publishBonus50FeedEntry(index + 1, { type: 'boost_1h' }, user);
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         showToast(tr.toastBonusBoost1h);
       } else if (cell.type === 'boost_9h') {
@@ -3922,10 +4136,12 @@
         state.bonusTempBoostUntil = Math.max(currentUntil, now) + duration;
         state.bonusTempBoostLabel = 'GRAND 3X • 9H';
         saveState();
+        publishBonus50FeedEntry(index + 1, { type: 'boost_9h' }, user);
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         showToast(tr.toastBonusBoost9h);
       } else {
         saveState();
+        publishBonus50FeedEntry(index + 1, { type: 'bomb' }, user);
         if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
         showToast(tr.toastBonusBomb);
       }
@@ -4458,8 +4674,8 @@
       const tr = t();
       document.documentElement.lang = tr.htmlLang;
       document.getElementById('langToggleBtn').innerText = tr.toggleBtn;
-      document.getElementById('brandStripMeta').innerText = tr.brandStripMeta;
       document.getElementById('topBoostBadge').innerText = tr.topBoostBadge;
+      renderBonusTicker();
 
       document.getElementById('minedLabelText').innerText = tr.minedLabel;
       document.getElementById('claimBtnPrefix').innerText = tr.claimPrefix;
@@ -4808,6 +5024,8 @@
     loadSavedState();
     syncBonusState(Date.now(), null);
     syncAdFlockCooldown(Date.now());
+    bonus50Feed = loadCachedBonusFeed();
+    renderBonusTicker();
     initAdsgram();
 
     const user = tg.initDataUnsafe?.user;
@@ -4815,6 +5033,7 @@
     firebaseReferralList = loadCachedReferralList(sanitizeFirebaseKey(user?.id));
     recordIncomingReferralIfPresent(user);
     syncReferralsFromFirebase(user);
+    syncBonus50FeedFromFirebase();
     registerAndSyncTotalUsers(user);
 
     let tonConnectUI = null;
@@ -4984,6 +5203,7 @@
         if (oilFill) oilFill.style.width = `${Math.round(timerState.progress * 100)}%`;
       }
 
+      renderBonusTicker();
       renderSectorsUI(fillPct);
       renderAdFlockUI();
       renderBonusGridUI();
@@ -5358,6 +5578,7 @@
 
     setInterval(() => {
       syncReferralsFromFirebase(user);
+      syncBonus50FeedFromFirebase();
       registerAndSyncTotalUsers(user);
     }, 20000);
 
