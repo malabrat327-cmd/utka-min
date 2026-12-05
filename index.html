@@ -2247,7 +2247,7 @@
         <div class="ad-flock-header">
           <div>
             <div class="ad-flock-title" id="adFlockTitle">5 утёнков за рекламу</div>
-            <div class="ad-flock-sub" id="adFlockSubtitle">Посмотрите 5 реклам AdsGram и заберите 100 UTYA. Следующий показ пяти просмотров доступен через 6 часов.</div>
+            <div class="ad-flock-sub" id="adFlockSubtitle">Посмотрите 5 реклам AdsGram (по 5 UTYA за показ) и заберите 25 UTYA. Следующий показ пяти просмотров доступен через 6 часов.</div>
           </div>
           <div class="ad-flock-counter" id="adFlockCounter">0 / 5</div>
         </div>
@@ -2255,7 +2255,7 @@
         <div class="ad-ducks-grid" id="adDucksGrid"></div>
 
         <div class="ad-flock-footer">
-          <span id="adFlockRewardHint">Награда за 5 просмотров: <b>100 UTYA</b></span>
+          <span id="adFlockRewardHint">По 5 UTYA за показ • Итого за 5: <b>25 UTYA</b></span>
           <span class="ad-flock-timer" id="adFlockCooldownText"></span>
         </div>
 
@@ -2475,6 +2475,39 @@
 
   </main>
 
+  <div class="pay-modal" id="sectorConfirmModal" role="dialog" aria-modal="true" aria-labelledby="sectorConfirmTitle">
+    <div class="pay-sheet">
+      <div class="pay-title" id="sectorConfirmTitle">Подтвердить покупку сектора</div>
+      <div class="pay-sub" id="sectorConfirmSub">
+        Проверьте параметры сектора перед списанием монет.
+      </div>
+
+      <div class="pay-box">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-secondary);" id="sectorConfirmNameLabel">Сектор:</span>
+          <strong id="sectorConfirmNameVal" style="color:var(--ink-primary);">S4 • Ядро утят</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
+          <span style="color:var(--ink-secondary);" id="sectorConfirmParamLabel">Параметры:</span>
+          <strong id="sectorConfirmParamVal" style="color:var(--ink-primary);">24ч • +1.5%</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px;">
+          <span style="color:var(--ink-secondary);" id="sectorConfirmCostLabel">Стоимость:</span>
+          <strong id="sectorConfirmCostVal" style="color:var(--ink-bright);">500 UTYA</strong>
+        </div>
+      </div>
+
+      <div class="pay-actions">
+        <button class="btn-primary" id="confirmSectorBuyBtn" type="button" onclick="confirmSectorPurchase()">
+          Подтвердить покупку
+        </button>
+        <button class="pay-cancel-btn" id="sectorCancelBtn" type="button" onclick="closeSectorConfirmModal()">
+          Отмена
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div class="pay-modal" id="boostPayModal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
     <div class="pay-sheet">
       <div class="pay-title" id="payModalTitle">Оплата буста</div>
@@ -2669,7 +2702,8 @@
     const FIREBASE_DB_URL = 'https://utya-ton-mine-default-rtdb.europe-west1.firebasedatabase.app';
     const ADSGRAM_BLOCK_ID = '63669';
     const AD_FLOCK_TARGET = 5;
-    const AD_FLOCK_REWARD_UTYA = 100;
+    const AD_PER_VIEW_UTYA = 5;
+    const AD_FLOCK_REWARD_UTYA = AD_FLOCK_TARGET * AD_PER_VIEW_UTYA;
     const AD_FLOCK_COOLDOWN_MS = 6 * 60 * 60 * 1000;
     const CHECKIN_MAX_DAYS = 30;
     const CHECKIN_STEP_UTYA = 5;
@@ -2767,6 +2801,7 @@
     let adsgramController = null;
     let isAdShowing = false;
     let bonus50Feed = [];
+    let pendingSectorPurchase = null;
 
     let firebaseReferralSummary = {
       active: 0,
@@ -2994,24 +3029,9 @@
       return fixed.replace(/\.?0+$/, '');
     }
 
-    function selectMiningSector(sectorId) {
+    function applyUnlockedSectorActivation(found) {
       const tr = t();
-      const found = MINING_SECTORS.find(s => s.id === Number(sectorId));
-      if (!found) return;
-
       const sName = currentLang === 'en' ? found.nameEn : found.nameRu;
-
-      if (!isSectorUnlocked(found.id)) {
-        const cost = Number(found.unlockCost || 0);
-        if (Number(state.balance) < cost) {
-          if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-          showToast(tr.toastSectorNeedCoins(cost, sName));
-          return;
-        }
-        state.balance -= cost;
-        state.unlockedSectors = { ...(state.unlockedSectors || {}), [String(found.id)]: true };
-      }
-
       const now = Date.now();
       const prevTimer = syncMiningTimer(now);
       const prevProgress = prevTimer.ready ? 1 : prevTimer.progress;
@@ -3031,9 +3051,78 @@
 
       saveState();
       triggerBarrelDuckDrop();
-      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred(isSectorUnlocked(found.id) ? 'light' : 'medium');
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
       showToast(tr.toastSectorSelected(sName, found.cycleHours));
       updateUI();
+    }
+
+    function openSectorConfirmModal(sector) {
+      const tr = t();
+      const sName = currentLang === 'en' ? sector.nameEn : sector.nameRu;
+      const sPerk = currentLang === 'en' ? sector.perkEn : sector.perkRu;
+      const cost = Number(sector.unlockCost || 0);
+
+      pendingSectorPurchase = sector;
+
+      document.getElementById('sectorConfirmTitle').innerText = tr.sectorConfirmTitle;
+      document.getElementById('sectorConfirmSub').innerText = tr.sectorConfirmSub(sName, cost);
+      document.getElementById('sectorConfirmNameLabel').innerText = tr.sectorConfirmNameLabel;
+      document.getElementById('sectorConfirmParamLabel').innerText = tr.sectorConfirmParamLabel;
+      document.getElementById('sectorConfirmCostLabel').innerText = tr.sectorConfirmCostLabel;
+      document.getElementById('confirmSectorBuyBtn').innerText = tr.confirmSectorBuyBtn;
+      document.getElementById('sectorCancelBtn').innerText = tr.payCancelBtn;
+
+      document.getElementById('sectorConfirmNameVal').innerText = `${sector.code} • ${sName}`;
+      document.getElementById('sectorConfirmParamVal').innerText = sPerk;
+      document.getElementById('sectorConfirmCostVal').innerText = `${cost} UTYA`;
+
+      document.getElementById('sectorConfirmModal').classList.add('open');
+    }
+
+    function closeSectorConfirmModal() {
+      document.getElementById('sectorConfirmModal').classList.remove('open');
+      pendingSectorPurchase = null;
+    }
+
+    function confirmSectorPurchase() {
+      if (!pendingSectorPurchase) return;
+      const found = pendingSectorPurchase;
+      closeSectorConfirmModal();
+
+      const tr = t();
+      const sName = currentLang === 'en' ? found.nameEn : found.nameRu;
+      const cost = Number(found.unlockCost || 0);
+
+      if (Number(state.balance) < cost) {
+        if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        showToast(tr.toastSectorNeedCoins(cost, sName));
+        return;
+      }
+
+      state.balance -= cost;
+      state.unlockedSectors = { ...(state.unlockedSectors || {}), [String(found.id)]: true };
+      applyUnlockedSectorActivation(found);
+    }
+
+    function selectMiningSector(sectorId) {
+      const tr = t();
+      const found = MINING_SECTORS.find(s => s.id === Number(sectorId));
+      if (!found) return;
+
+      const sName = currentLang === 'en' ? found.nameEn : found.nameRu;
+
+      if (!isSectorUnlocked(found.id)) {
+        const cost = Number(found.unlockCost || 0);
+        if (Number(state.balance) < cost) {
+          if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+          showToast(tr.toastSectorNeedCoins(cost, sName));
+          return;
+        }
+        openSectorConfirmModal(found);
+        return;
+      }
+
+      applyUnlockedSectorActivation(found);
     }
 
     function handleBarrelTap() {
@@ -3408,6 +3497,12 @@
         sectorActiveLabel: 'АКТИВЕН',
         sectorOpenLabel: 'ОТКРЫТ',
         sectorUnlockPrefix: 'ОТКРЫТЬ',
+        sectorConfirmTitle: 'Подтвердить покупку сектора',
+        sectorConfirmSub: (name, cost) => `Вы уверены, что хотите открыть сектор «${name}» за ${cost} UTYA?`,
+        sectorConfirmNameLabel: 'Сектор:',
+        sectorConfirmParamLabel: 'Параметры:',
+        sectorConfirmCostLabel: 'Стоимость:',
+        confirmSectorBuyBtn: 'Подтвердить покупку',
         toastSectorSelected: (name, hours) => `Сектор «${name}» • цикл ${hours}ч`,
         toastSectorNeedCoins: (cost, name) => `Нужно ${cost} UTYA для открытия «${name}»`,
         hourlySuffix: '/ч',
@@ -3489,15 +3584,15 @@
         navInvite: 'Друзья',
         navWallet: 'Кошелёк',
         adFlockTitle: '5 утёнков за рекламу',
-        adFlockSubtitle: 'Посмотрите 5 реклам AdsGram и заберите 100 UTYA. Следующий показ пяти просмотров доступен через 6 часов.',
-        adFlockRewardHintHtml: 'Награда за 5 просмотров: <b>100 UTYA</b>',
+        adFlockSubtitle: 'Посмотрите 5 реклам AdsGram (по 5 UTYA за показ) и заберите 25 UTYA. Следующий показ пяти просмотров доступен через 6 часов.',
+        adFlockRewardHintHtml: 'По 5 UTYA за показ • Итого за 5: <b>25 UTYA</b>',
         adFlockNextInPrefix: 'Следующие 5 просмотров через:',
         adFlockReadyText: 'Готово к просмотру',
         adFlockWatchBtn: (cur, target) => `СМОТРЕТЬ РЕКЛАМУ (${cur}/${target})`,
         adFlockClaimBtn: (reward) => `ЗАБРАТЬ +${reward} UTYA`,
         adFlockCooldownBtn: (clock) => `ЧЕРЕЗ ${clock}`,
-        toastAdStepDone: (cur, target) => `Просмотр засчитан! Утёнок ${cur}/${target}`,
-        toastAdRewardClaimed: (reward) => `+${reward} UTYA зачислено! Следующие 5 просмотров через 6 часов.`,
+        toastAdStepDone: (cur, target, perAd) => `+${perAd} UTYA за просмотр! Утёнок ${cur}/${target}`,
+        toastAdRewardClaimed: (reward) => `Бонус +${reward} UTYA за 5 реклам получен! Следующие 5 просмотров через 6 часов.`,
         toastAdCooldown: 'Следующий показ пяти просмотров доступен через 6 часов',
         toastAdNotCompleted: 'Реклама не досмотрена до конца',
         toastAdUnavailable: 'Реклама AdsGram сейчас недоступна, попробуйте позже',
@@ -3578,6 +3673,12 @@
         sectorActiveLabel: 'ACTIVE',
         sectorOpenLabel: 'UNLOCKED',
         sectorUnlockPrefix: 'UNLOCK',
+        sectorConfirmTitle: 'Confirm Sector Purchase',
+        sectorConfirmSub: (name, cost) => `Unlock "${name}" for ${cost} UTYA?`,
+        sectorConfirmNameLabel: 'Sector:',
+        sectorConfirmParamLabel: 'Specs:',
+        sectorConfirmCostLabel: 'Cost:',
+        confirmSectorBuyBtn: 'Confirm Purchase',
         toastSectorSelected: (name, hours) => `Sector "${name}" • ${hours}h cycle`,
         toastSectorNeedCoins: (cost, name) => `Need ${cost} UTYA to unlock "${name}"`,
         hourlySuffix: '/h',
@@ -3659,15 +3760,15 @@
         navInvite: 'Invite',
         navWallet: 'Wallet',
         adFlockTitle: '5 Ducks for Ads',
-        adFlockSubtitle: 'Watch 5 AdsGram ads and claim 100 UTYA. The next set of 5 views unlocks in 6 hours.',
-        adFlockRewardHintHtml: 'Reward for 5 views: <b>100 UTYA</b>',
+        adFlockSubtitle: 'Watch 5 AdsGram ads (5 UTYA per view) and claim 25 UTYA. The next set of 5 views unlocks in 6 hours.',
+        adFlockRewardHintHtml: '5 UTYA per view • Total for 5: <b>25 UTYA</b>',
         adFlockNextInPrefix: 'Next 5 views in:',
         adFlockReadyText: 'Ready to watch',
         adFlockWatchBtn: (cur, target) => `WATCH AD (${cur}/${target})`,
         adFlockClaimBtn: (reward) => `CLAIM +${reward} UTYA`,
         adFlockCooldownBtn: (clock) => `IN ${clock}`,
-        toastAdStepDone: (cur, target) => `Ad counted! Duck ${cur}/${target}`,
-        toastAdRewardClaimed: (reward) => `+${reward} UTYA claimed! Next 5 views in 6 hours.`,
+        toastAdStepDone: (cur, target, perAd) => `+${perAd} UTYA earned! Duck ${cur}/${target}`,
+        toastAdRewardClaimed: (reward) => `+${reward} UTYA bonus claimed for 5 ads! Next 5 views in 6 hours.`,
         toastAdCooldown: 'Next set of 5 ad views unlocks in 6 hours',
         toastAdNotCompleted: 'Ad was not completed',
         toastAdUnavailable: 'AdsGram ad is unavailable right now, try again later',
@@ -3942,15 +4043,17 @@
       try {
         await adsgramController.show();
         const nextCount = Math.min(AD_FLOCK_TARGET, Number(state.adFlockProgress || 0) + 1);
+        state.balance = Number(state.balance || 0) + AD_PER_VIEW_UTYA;
         state.adFlockProgress = nextCount;
         state.adWatchedCount = Number(state.adWatchedCount || 0) + 1;
+        state.adEarnedUtya = Number(state.adEarnedUtya || 0) + AD_PER_VIEW_UTYA;
         if (nextCount >= AD_FLOCK_TARGET) {
           state.adFlockCooldownUntil = now + AD_FLOCK_COOLDOWN_MS;
         }
         saveState();
 
         if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
-        showToast(tr.toastAdStepDone(nextCount, AD_FLOCK_TARGET));
+        showToast(tr.toastAdStepDone(nextCount, AD_FLOCK_TARGET, AD_PER_VIEW_UTYA));
       } catch (err) {
         showToast(tr.toastAdNotCompleted);
       } finally {
@@ -4834,6 +4937,23 @@
       document.getElementById('navInviteLabel').innerText = tr.navInvite;
       document.getElementById('navWalletLabel').innerText = tr.navWallet;
 
+      document.getElementById('sectorConfirmTitle').innerText = tr.sectorConfirmTitle;
+      document.getElementById('sectorConfirmNameLabel').innerText = tr.sectorConfirmNameLabel;
+      document.getElementById('sectorConfirmParamLabel').innerText = tr.sectorConfirmParamLabel;
+      document.getElementById('sectorConfirmCostLabel').innerText = tr.sectorConfirmCostLabel;
+      document.getElementById('confirmSectorBuyBtn').innerText = tr.confirmSectorBuyBtn;
+      document.getElementById('sectorCancelBtn').innerText = tr.payCancelBtn;
+
+      if (pendingSectorPurchase) {
+        const sName = currentLang === 'en' ? pendingSectorPurchase.nameEn : pendingSectorPurchase.nameRu;
+        const sPerk = currentLang === 'en' ? pendingSectorPurchase.perkEn : pendingSectorPurchase.perkRu;
+        const cost = Number(pendingSectorPurchase.unlockCost || 0);
+        document.getElementById('sectorConfirmSub').innerText = tr.sectorConfirmSub(sName, cost);
+        document.getElementById('sectorConfirmNameVal').innerText = `${pendingSectorPurchase.code} • ${sName}`;
+        document.getElementById('sectorConfirmParamVal').innerText = sPerk;
+        document.getElementById('sectorConfirmCostVal').innerText = `${cost} UTYA`;
+      }
+
       document.getElementById('payAmountLabel').innerText = tr.payAmountLabel;
       document.getElementById('payMultLabel').innerText = tr.payMultLabel;
       document.getElementById('confirmTonPayBtn').innerText = tr.confirmTonPayBtn;
@@ -5568,13 +5688,34 @@
       const reward = getCheckinDayReward(nextDay);
       state.balance += reward;
       state.streak = nextDay;
-      state.dailyCheckedIn = true;
       state.lastCheckinAt = Date.now();
+      state.dailyCheckedIn = true;
 
       saveState();
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       showToast(tr.toastCheckin(nextDay, reward));
       updateUI();
+    }
+
+    function connectWallet() {
+      const tr = t();
+      if (!tonConnectUI) {
+        showToast(tr.toastOpenInTg);
+        return;
+      }
+      if (state.walletAddress) {
+        tonConnectUI.disconnect();
+      } else {
+        tonConnectUI.openModal();
+      }
+    }
+
+    function copyContractAddress() {
+      const tr = t();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(TOKEN_CONTRACT_ADDRESS).catch(() => {});
+      }
+      showToast(tr.contractCopied);
     }
 
     function setMaxWithdraw() {
@@ -5583,113 +5724,101 @@
 
     function submitWithdraw() {
       const tr = t();
-      const amount = Number(document.getElementById('withdrawInput').value);
-      if (amount < MIN_WITHDRAW_UTYA) {
+      const val = Number(document.getElementById('withdrawInput').value);
+      if (!val || val < MIN_WITHDRAW_UTYA) {
         showToast(tr.toastMinWithdraw);
         return;
       }
-      if (amount > state.balance) {
+      if (val > state.balance) {
         showToast(tr.toastNoFunds);
         return;
       }
-      openWithdrawPaymentModal(amount);
+      openWithdrawPaymentModal(val);
     }
 
-    function switchTab(tabName, el) {
-      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-      if (el) {
-        el.classList.add('active');
-      } else {
-        document.querySelector(`.nav-item[data-tab="${tabName}"]`)?.classList.add('active');
+    function copyRefLink() {
+      const tr = t();
+      const uid = user?.id || '123456';
+      const link = buildReferralLink(uid);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(link).catch(() => {});
       }
-      if (tabName === 'bonus') {
-        syncBonusState(Date.now(), 'tab');
-        syncAdFlockCooldown(Date.now());
-        renderAdFlockUI();
-        renderBonusGridUI();
-      } else if (tabName === 'invite') {
-        syncReferralsFromFirebase(user);
+      showToast(tr.toastRefCopied);
+    }
+
+    function shareRefLink() {
+      const tr = t();
+      const uid = user?.id || '123456';
+      const link = buildReferralLink(uid);
+      const shareText = `${tr.toastShareText}\n${INVITE_PREVIEW_IMAGE}`;
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(shareText)}`;
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(shareUrl);
+      } else if (tg && typeof tg.openLink === 'function') {
+        tg.openLink(shareUrl);
+      } else {
+        window.open(shareUrl, '_blank', 'noopener,noreferrer');
       }
     }
 
     function scrollToBoosts() {
-      document.getElementById('boostsSection').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function connectWallet() {
-      const tr = t();
-      if (tonConnectUI) {
-        state.walletAddress ? tonConnectUI.disconnect() : tonConnectUI.openModal();
-      } else {
-        showToast(tr.toastOpenInTg);
+      const el = document.getElementById('boostsSection');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-    }
-
-    function copyText(text, msg) {
-      navigator.clipboard.writeText(text);
-      showToast(msg);
-    }
-
-    function copyContractAddress() {
-      copyText(TOKEN_CONTRACT_ADDRESS, t().contractCopied);
-    }
-
-    function copyRefLink() {
-      const uid = user?.id || '123456';
-      copyText(buildReferralLink(uid), t().toastRefCopied);
-    }
-
-    function shareRefLink() {
-      const uid = user?.id || '123456';
-      const url = encodeURIComponent(buildReferralLink(uid));
-      const text = encodeURIComponent(t().toastShareText);
-      tg.openTelegramLink(`https://t.me/share/url?url=${url}&text=${text}`);
     }
 
     function refreshMarket(showFeedback = false) {
       fetchLiveTokenPrice(showFeedback);
     }
 
-    setInterval(() => {
-      const now = Date.now();
-      const wasCheckedIn = state.dailyCheckedIn;
-      const cooldown = syncDailyCheckinCooldown();
-      const prevTempUntil = Number(state.bonusTempBoostUntil || 0);
-      const prevAdCooldown = Number(state.adFlockCooldownUntil || 0);
-      syncBonusState(now, 'tick');
-      syncAdFlockCooldown(now);
-      const tempChanged = prevTempUntil > 0 && !state.bonusTempBoostUntil;
-      const adCooldownEnded = prevAdCooldown > 0 && !state.adFlockCooldownUntil;
+    function switchTab(tabName, navEl = null) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
 
-      if ((!state.readyToClaim && state.cycleEndTime) || (wasCheckedIn && cooldown.ready) || tempChanged || adCooldownEnded) {
-        updateUI();
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (navEl) {
+        navEl.classList.add('active');
       } else {
-        renderBonusGridUI();
-        renderAdFlockUI();
+        const targetNav = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
+        if (targetNav) targetNav.classList.add('active');
       }
+
+      if (tabName === 'bonus') {
+        syncBonusState(Date.now(), 'tab');
+        syncAdFlockCooldown(Date.now());
+        syncBonus50FeedFromFirebase();
+      }
+      if (tabName === 'invite') {
+        syncReferralsFromFirebase(user);
+      }
+
+      updateUI();
+    }
+
+    setInterval(() => {
+      syncBonusState(Date.now(), 'tick');
+      syncAdFlockCooldown(Date.now());
+      updateUI();
     }, 1000);
 
     setInterval(() => {
-      triggerBarrelDuckDrop();
-    }, 2000);
-
-    setInterval(() => {
-      fetchLiveTokenPrice(false);
-    }, 60000);
+      syncBonus50FeedFromFirebase();
+    }, 15000);
 
     setInterval(() => {
       syncReferralsFromFirebase(user);
-      syncBonus50FeedFromFirebase();
       registerAndSyncTotalUsers(user);
     }, 20000);
+
+    setInterval(() => {
+      fetchLiveTokenPrice(false);
+    }, 30000);
 
     initBlurrySnow();
     applyStaticTranslations();
     renderTokenMarket();
     updateUI();
-    triggerBarrelDuckDrop();
     fetchLiveTokenPrice(false);
   </script>
 </body>
